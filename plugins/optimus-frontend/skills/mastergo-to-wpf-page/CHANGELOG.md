@@ -1,3 +1,8 @@
+## [3.0.0] - 2026-11-29
+
+### Changed
+- **破坏性变更**：MasterGo token 前置条件的环境变量由 `MASTERGO_TOKEN` 改为 `MG_MCP_TOKEN`（与 MasterGo MCP 原生变量名一致，Claude 与 Codex 共用）；只设了 `MASTERGO_TOKEN` 的用户需改设 `MG_MCP_TOKEN`，否则前置检查不通过
+
 ## [2.0.4] - 2026-10-30
 
 ### Changed

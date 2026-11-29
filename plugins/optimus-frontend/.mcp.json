@@ -16,7 +16,7 @@
         "--url=https://mastergo.com"
       ],
       "env": {
-        "MG_MCP_TOKEN": "${MASTERGO_TOKEN}"
+        "MG_MCP_TOKEN": "${MG_MCP_TOKEN}"
       }
     }
   }

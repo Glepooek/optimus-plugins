@@ -335,6 +335,38 @@ def _check_marketplace(repo_root, codex_plugin_names):
     return problems
 
 
+# Codex 独有的 server 级开关：插件内写 "enabled": false 即默认禁用（Codex 0.172.0 实测生效，
+# 用户可在 config.toml 的 plugins."<p>@<mkt>".mcp_servers.<id>.enabled 覆盖）。Claude Code 的
+# server 条目无此字段（实测被静默忽略），不能回写进 .mcp.json，比较内容时须剔除。
+CODEX_ONLY_MCP_KEYS = frozenset({"enabled"})
+
+
+def _without_codex_only_keys(server):
+    if not isinstance(server, dict):
+        return server
+    return {k: v for k, v in server.items() if k not in CODEX_ONLY_MCP_KEYS}
+
+
+def _same_mcp_server(codex_server, claude_server):
+    """判定 Codex 条目是否与 Claude 条目等价。
+
+    唯一允许的写法差异是凭据转发：Codex 0.172.0 不展开 env 里的 ${VAR}（实测原样传字面量），
+    须改用 env_vars 把同名变量原样透传给子进程（实测生效）。故 Codex 的 env_vars 名单与
+    Claude 的 env 键集合逐一相同时视为等价；其余字段仍逐字比较。
+    """
+    codex = _without_codex_only_keys(codex_server)
+    if not (isinstance(codex, dict) and isinstance(claude_server, dict)):
+        return codex == claude_server
+    env_vars = codex.get("env_vars")
+    claude_env = claude_server.get("env")
+    if isinstance(env_vars, list) and "env" not in codex and isinstance(claude_env, dict):
+        if sorted(env_vars) != sorted(claude_env):
+            return False
+        codex = {k: v for k, v in codex.items() if k != "env_vars"}
+        claude_server = {k: v for k, v in claude_server.items() if k != "env"}
+    return codex == claude_server
+
+
 def _check_mcp_subset(plugin_dir, manifest):
     """Codex 独立 MCP 文件必须是 Claude .mcp.json 的内容一致子集。"""
     mcp_rel = manifest.get("mcpServers")
@@ -357,7 +389,7 @@ def _check_mcp_subset(plugin_dir, manifest):
             problems.append(
                 f"[{name}] Codex MCP 文件声明了 {server_id!r}，但 Claude .mcp.json 中没有该 server"
                 f"（Codex 分发了 Claude 侧不存在的 server）")
-        elif codex_servers[server_id] != claude_servers[server_id]:
+        elif not _same_mcp_server(codex_servers[server_id], claude_servers[server_id]):
             problems.append(
                 f"[{name}] mcp-server {server_id!r} 在 Codex MCP 文件与 Claude .mcp.json 中的内容不一致（内容漂移）")
     return problems

@@ -2,10 +2,10 @@
 name: mastergo-icon-expoter
 description: 当用户要求从 MasterGo 设计稿导出图标、背景等视觉资产用于 WPF XAML 项目时使用此 Skill；产出 Geometry/DrawingImage 资源字典、位图与决策清单，不生成页面代码。
 metadata:
-  version: "1.1.3"
+  version: "2.0.0"
   author: desktop client team
   category: generator
-compatibility: Python 3 标准库；可选 Pillow（为未来 .ico 合成功能预留，本版本尚未接入任何调用路径）；需 mastergo-magic-mcp（optimus-frontend 插件内置）与 MASTERGO_TOKEN；委派 optimus-frontend:svg-to-xaml-path 完成 SVG→Path.Data 转换。
+compatibility: Python 3 标准库；可选 Pillow（为未来 .ico 合成功能预留，本版本尚未接入任何调用路径）；需 mastergo-magic-mcp（optimus-frontend 插件内置）与 MG_MCP_TOKEN；委派 optimus-frontend:svg-to-xaml-path 完成 SVG→Path.Data 转换。
 allowed-tools: Read Write Bash PowerShell Task mastergo-magic-mcp
 ---
 
@@ -18,7 +18,7 @@ allowed-tools: Read Write Bash PowerShell Task mastergo-magic-mcp
 ## Step 0：前置检查
 
 以下任一条件不满足，停止且不要读取设计：
-- `MASTERGO_TOKEN` 已配置；
+- `MG_MCP_TOKEN` 已配置；
 - 文件属于 MasterGo Team 版或以上且不是草稿箱；
 - 分享链接可解析出 `fileId`/`layerId`。
 
