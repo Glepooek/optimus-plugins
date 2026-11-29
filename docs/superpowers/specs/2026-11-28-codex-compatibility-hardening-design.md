@@ -147,6 +147,13 @@
 - `codex mcp list --json` 中两个 server 均出现；
 - Codex README 与 manifest 描述明确 MasterGo 为 Claude-only，不能以“安装成功”替代认证可用性证明。
 
+> **2026-11-29 修订（本节 MasterGo 结论已被取代）。** 上文所等的 pilot 已完成，MasterGo 加入 Codex 配置，三个 server 均以 `"enabled": false` 默认禁用。验证分两段，中间靠同一个变量名 `MG_MCP_TOKEN` 接上：
+>
+> 1. **Codex 转发**（Codex 0.172.0，替身 stdio server 记录收到的环境变量）：`"env_vars": ["MG_MCP_TOKEN"]` 原样透传 shell 中的值；`"env": {"MG_MCP_TOKEN": "${MASTERGO_TOKEN}"}` 仍只收到字面量。
+> 2. **MasterGo 认证**（真实 `@mastergo/magic-mcp` 0.2.24，调用 `mcp__getMeta`）：未设置 token 返回 `10016`，假 token 返回 `10002`，真实 token 越过认证、报参数错误 `10004`。
+>
+> 插件内的 `"enabled": false` 同样经实测：Codex 下生效，用户可在 `config.toml` 的 `plugins."optimus-frontend@optimus-plugins".mcp_servers.<id>.enabled` 覆盖；Claude Code 对该键静默忽略，故只写在 `.codex-mcp.json`。上方「恰好两个条目」「MasterGo 为 Claude-only」两条验收随之作废；`check_plugin_versions.py` 的漂移判定相应放行 `enabled` 键与「`env_vars` 名单等于 Claude `env` 键集合」这一种凭据写法差异。同日后续：为避免两个 harness 变量名分叉，Claude 侧 `.mcp.json` 也改为 `"MG_MCP_TOKEN": "${MG_MCP_TOKEN}"`，用户只设 `MG_MCP_TOKEN` 一个变量；这推翻了 2026-10-30 remove-mcp-servers-plugin spec 中「统一为 `MASTERGO_TOKEN`」的决定，optimus-frontend 因此升 Major（4.0.0）。
+
 受益 skill 至少包括：
 
 - `avalonia-code-review`

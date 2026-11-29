@@ -312,6 +312,55 @@ class TestCodexContract(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("'a'", problems[0])
 
+    def test_mcp_codex_only_enabled_key_is_not_drift(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", codex_extra={"mcpServers": "./mcp.json"},
+            mcp={"a": {"url": "https://x"}})
+        self.declare_mcp_file(
+            plugin_dir, {"mcpServers": {"a": {"url": "https://x", "enabled": False}}})
+        write_marketplace(self.root, ["p"])
+        self.assertEqual(check_codex_contract(self.root), [])
+
+    def test_mcp_drift_still_caught_alongside_enabled_key(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", codex_extra={"mcpServers": "./mcp.json"},
+            mcp={"a": {"url": "https://x"}})
+        self.declare_mcp_file(
+            plugin_dir, {"mcpServers": {"a": {"url": "https://y", "enabled": False}}})
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'a'", problems[0])
+
+    def test_mcp_env_vars_matching_claude_env_keys_is_not_drift(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", codex_extra={"mcpServers": "./mcp.json"},
+            mcp={"a": {"command": "x", "env": {"TOK": "${USER_TOK}"}}})
+        self.declare_mcp_file(
+            plugin_dir, {"mcpServers": {"a": {"command": "x", "env_vars": ["TOK"], "enabled": False}}})
+        write_marketplace(self.root, ["p"])
+        self.assertEqual(check_codex_contract(self.root), [])
+
+    def test_mcp_env_vars_with_mismatched_names_is_drift(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", codex_extra={"mcpServers": "./mcp.json"},
+            mcp={"a": {"command": "x", "env": {"TOK": "${USER_TOK}"}}})
+        self.declare_mcp_file(
+            plugin_dir, {"mcpServers": {"a": {"command": "x", "env_vars": ["OTHER"]}}})
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("'a'", problems[0])
+
+    def test_mcp_env_vars_does_not_mask_other_drift(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", codex_extra={"mcpServers": "./mcp.json"},
+            mcp={"a": {"command": "x", "env": {"TOK": "${USER_TOK}"}}})
+        self.declare_mcp_file(
+            plugin_dir, {"mcpServers": {"a": {"command": "y", "env_vars": ["TOK"]}}})
+        write_marketplace(self.root, ["p"])
+        self.assertEqual(len(check_codex_contract(self.root)), 1)
+
     def test_mcp_server_excluded_passes(self):
         plugin_dir = make_codex_plugin(
             self.root, "p", codex_extra={"mcpServers": "./mcp.json"},

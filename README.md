@@ -24,7 +24,7 @@
 
 | 插件 | Codex 差异 |
 |---|---|
-| optimus-frontend | `avalonia-docs`、`microsoft-learn` 随 Codex 插件分发；`mastergo-magic-mcp` 在经验证的 token 转发方案出现前仅 Claude Code 可用；PreToolUse Hook 仅 Claude Code 可用 |
+| optimus-frontend | 三个 MCP 均随 Codex 插件分发但**默认禁用**，需在 `config.toml` 按 server 启用；PreToolUse Hook 仅 Claude Code 可用 |
 | optimus-backend | Claude Hook 不随 Codex 插件生效 |
 | optimus-devops | `dotnet-diagnose` agent 在 Codex CLI 0.172.0 下未注册，Codex 用户直接使用 `dotnet-diagnose-triage`；Claude Hook 不随 Codex 插件生效 |
 
@@ -36,7 +36,7 @@ Claude marketplace 另有 3 个外部引用条目，Codex marketplace 只含 9 �
 
 | 插件 | 关键依赖 |
 |---|---|
-| optimus-frontend | 自带 Avalonia Docs MCP（无需认证）与 MasterGo Magic MCP（设计稿读取，`MASTERGO_TOKEN`）、Python 3，实际迁移/构建依赖目标项目的 .NET SDK |
+| optimus-frontend | 自带 Avalonia Docs MCP（无需认证）与 MasterGo Magic MCP（设计稿读取，`MG_MCP_TOKEN`）、Python 3，实际迁移/构建依赖目标项目的 .NET SDK |
 | optimus-backend | superpowers 插件（后端开发流程硬性依赖）、服务注册表 `api-doc-test.optimus.cn`（有本地缓存降级）、Python `requests` + `beautifulsoup4`（接口文档/网页抓取） |
 | optimus-qa | JMeter（性能测试执行）、Playwright + Midscene（UI 自动化）、MasterGo MCP（由 `optimus-frontend` 提供）、飞书项目 CLI（需自行安装并授权）、Figma MCP + Chrome DevTools MCP（UI 一致性校验，需自行配置）、Python（XMind 生成） |
 | optimus-prd | 无 |

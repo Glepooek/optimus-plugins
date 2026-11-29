@@ -2,10 +2,10 @@
 name: mastergo-to-wpf-page
 description: Generate MasterGo WPF pages from design links, with verifiable XAML, resource manifests, and conversion reports. 触发词："转 WPF 页面"、"MasterGo 转 WPF"、"设计稿转 WPF"、"这个设计稿转成 WPF"、"MasterGo 页面转换"、"WPF 页面生成"。
 metadata:
-  version: "2.0.4"
+  version: "3.0.0"
   author: desktop client team
   category: generator
-compatibility: Python 3；需 mastergo-magic-mcp（optimus-frontend 插件内置）与 MASTERGO_TOKEN；需 MasterGo Team 版及以上，草稿箱文件不可用。
+compatibility: Python 3；需 mastergo-magic-mcp（optimus-frontend 插件内置）与 MG_MCP_TOKEN；需 MasterGo Team 版及以上，草稿箱文件不可用。
 allowed-tools: Read Write Bash PowerShell mastergo-magic-mcp
 ---
 
@@ -15,7 +15,7 @@ allowed-tools: Read Write Bash PowerShell mastergo-magic-mcp
 
 ## Step 0：前置检查
 
-以下任一条件不满足，停止且不要读取设计：`MASTERGO_TOKEN` 已配置；文件属于 MasterGo Team 版或以上且不是草稿箱；分享链接可解析出 `fileId`/`layerId`。
+以下任一条件不满足，停止且不要读取设计：`MG_MCP_TOKEN` 已配置；文件属于 MasterGo Team 版或以上且不是草稿箱；分享链接可解析出 `fileId`/`layerId`。
 
 ## Step 1：拉取目录与确认门
 

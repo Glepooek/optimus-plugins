@@ -1,6 +1,19 @@
 # Optimus Frontend 内置 MCP 服务
 
-`optimus-frontend` 插件自带三个 MCP（Model Context Protocol）服务器，安装插件后由 Claude Code 自动加载。Claude 侧三个 MCP 全部可用；Codex 侧内置 Avalonia Docs 与 Microsoft Learn（`.codex-mcp.json`），MasterGo MCP 仅 Claude Code 可用。
+`optimus-frontend` 插件自带三个 MCP（Model Context Protocol）服务器，安装插件后由 Claude Code 自动加载。Claude 侧三个 MCP 全部可用；Codex 侧同样内置这三个（`.codex-mcp.json`），**安装后默认禁用**，需要时在 `~/.codex/config.toml` 中按 server 启用：
+
+```toml
+[plugins."optimus-frontend@optimus-plugins".mcp_servers.avalonia-docs]
+enabled = true
+
+[plugins."optimus-frontend@optimus-plugins".mcp_servers.microsoft-learn]
+enabled = true
+
+[plugins."optimus-frontend@optimus-plugins".mcp_servers.mastergo-magic-mcp]
+enabled = true
+```
+
+MasterGo token 在两个 harness 下都读环境变量 `MG_MCP_TOKEN`：Claude 侧经 `.mcp.json` 的 `env` 传入；Codex 不展开 `${VAR}`，改用 `env_vars` 原样透传同名变量。
 
 ## 包含的 MCP 服务器
 
@@ -17,7 +30,7 @@
 ### 3. MasterGo Magic MCP
 - **类型**: stdio
 - **功能**: MasterGo 设计协作工具集成
-- **环境变量**: `MASTERGO_TOKEN`
+- **环境变量**: `MG_MCP_TOKEN`
 
 ## 使用方式
 
@@ -28,7 +41,7 @@
 ```json
 {
   "env": {
-    "MASTERGO_TOKEN": "your_mastergo_token_here"
+    "MG_MCP_TOKEN": "your_mastergo_token_here"
   }
 }
 ```
@@ -59,7 +72,7 @@
 3. 切换到 **Security Settings** 标签页
 4. 找到 personal access token，点击生成
 
-> 将生成的 token 导出为环境变量 `MASTERGO_TOKEN`。`.mcp.json` 会把它转交给 MasterGo MCP 子进程所读取的 `MG_MCP_TOKEN`，用户无需自行设置后者。
+> 将生成的 token 导出为环境变量 `MG_MCP_TOKEN`（MasterGo MCP 子进程原生读取的变量名），Claude 与 Codex 共用这一个变量。
 
 ## 从旧 MCP 插件迁移
 
@@ -67,6 +80,6 @@
 
 1. **先卸载旧的 MCP 插件**（用 `claude plugins list` 查看已安装项），否则两个插件会各注册一份同名 MCP。
 2. 安装本插件（见上文「使用方式」）。
-3. 环境变量 `MG_MCP_TOKEN` 不再被读取，请改设 `MASTERGO_TOKEN`。
+3. token 环境变量统一为 `MG_MCP_TOKEN`。⚠️ 4.0.0 起 `MASTERGO_TOKEN` 不再被读取，只设了它的用户需改设 `MG_MCP_TOKEN`，否则 MasterGo 返回 `10016`（未检测到访问令牌）。
 4. 飞书项目 MCP 不再由本仓提供；依赖它的 `optimus-qa` skill 需自行安装飞书项目 CLI 并完成授权。
 5. 若你在 `permissions.allow` 或 `enabledMcpjsonServers` 中手写过旧插件提供的 MCP 条目，需按新的插件来源更新：服务器名形如 `plugin:optimus-frontend:mastergo-magic-mcp`（`claude mcp list` 实测）。

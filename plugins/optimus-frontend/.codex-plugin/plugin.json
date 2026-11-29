@@ -1,7 +1,7 @@
 {
   "name": "optimus-frontend",
-  "version": "3.2.0",
-  "description": "桌面前端开发（WPF + Avalonia）：MasterGo 设计稿转页面与组件库、SVG 转 XAML、XAML/AXAML 代码审查、WPF 迁移 Avalonia 与 Linux deb 发布。Codex 侧内置 Avalonia Docs 与 Microsoft Learn MCP；MasterGo MCP 与 PreToolUse 提交门禁 Hook 仅 Claude Code 可用",
+  "version": "4.0.0",
+  "description": "桌面前端开发（WPF + Avalonia）：MasterGo 设计稿转页面与组件库、SVG 转 XAML、XAML/AXAML 代码审查、WPF 迁移 Avalonia 与 Linux deb 发布。Codex 侧内置 Avalonia Docs、Microsoft Learn 与 MasterGo MCP（均默认禁用，需在 config.toml 按 server 启用；MasterGo 需设 MG_MCP_TOKEN）；PreToolUse 提交门禁 Hook 仅 Claude Code 可用",
   "skills": "./skills/",
   "mcpServers": "./.codex-mcp.json",
   "author": {
@@ -14,7 +14,7 @@
   "interface": {
     "displayName": "Optimus Frontend",
     "shortDescription": "桌面前端开发工具集（WPF + Avalonia）",
-    "longDescription": "桌面前端开发（WPF + Avalonia）：MasterGo 设计稿转页面与组件库、SVG 转 XAML、XAML/AXAML 代码审查、WPF 迁移 Avalonia 与 Linux deb 发布。Codex 侧内置 Avalonia Docs 与 Microsoft Learn MCP；MasterGo MCP 与 PreToolUse 提交门禁 Hook 仅 Claude Code 可用",
+    "longDescription": "桌面前端开发（WPF + Avalonia）：MasterGo 设计稿转页面与组件库、SVG 转 XAML、XAML/AXAML 代码审查、WPF 迁移 Avalonia 与 Linux deb 发布。Codex 侧内置 Avalonia Docs、Microsoft Learn 与 MasterGo MCP（均默认禁用，需在 config.toml 按 server 启用；MasterGo 需设 MG_MCP_TOKEN）；PreToolUse 提交门禁 Hook 仅 Claude Code 可用",
     "developerName": "Optimus",
     "category": "Frontend",
     "capabilities": [

@@ -9,13 +9,6 @@
     },
     {
       "plugin": "optimus-frontend",
-      "kind": "mcp-server",
-      "id": "mastergo-magic-mcp",
-      "path": ".mcp.json",
-      "reason": "Codex 不展开 ${MASTERGO_TOKEN}，token 无法传入，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.1"
-    },
-    {
-      "plugin": "optimus-frontend",
       "kind": "hook",
       "id": "PreToolUse",
       "path": "hooks/hooks.json",

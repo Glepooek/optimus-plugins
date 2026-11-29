@@ -9,7 +9,7 @@
 
 **特色:** 复合 Skill 采用 Subagent 驱动并行生成，详见 ARCHITECTURE.md。
 
-**内置 MCP（`.mcp.json`）:** Avalonia Docs（HTTP，无需认证）、MasterGo Magic（stdio，`MASTERGO_TOKEN`）。
+**内置 MCP（`.mcp.json`）:** Avalonia Docs（HTTP，无需认证）、MasterGo Magic（stdio，`MG_MCP_TOKEN`）。
 
 ---
 
