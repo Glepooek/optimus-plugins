@@ -15,8 +15,8 @@ TIPS_FILE="$HOOKS_DIR/tips.jsonl"
 # 固定路径，避免随 plugin cache 版本哈希变化导致状态丢失
 STATE_FILE="$HOME/.claude/.tip-state.json"
 
-# 可配置：每次显示的技巧数量(默认6条,可通过环境变量修改)
-TIPS_COUNT=${CLAUDE_TIPS_COUNT:-6}
+# 可配置：每次显示的技巧数量(默认3条,可通过环境变量修改)
+TIPS_COUNT=${CLAUDE_TIPS_COUNT:-3}
 
 if [[ ! -f "$TIPS_FILE" ]]; then
     echo '{"systemMessage":"提示文件不存在"}'
@@ -44,7 +44,7 @@ if sys.platform != 'win32':
 TIPS_FILE = os.environ['TIPS_FILE']
 STATE_FILE = os.environ['STATE_FILE']
 LOCK_FILE = STATE_FILE + '.lock'
-TIPS_COUNT = int(os.environ.get('TIPS_COUNT', 6))
+TIPS_COUNT = int(os.environ.get('TIPS_COUNT', 3))
 
 # 限制显示数量在 1-6 之间
 TIPS_COUNT = max(1, min(6, TIPS_COUNT))
