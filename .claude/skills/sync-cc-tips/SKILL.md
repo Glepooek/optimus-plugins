@@ -2,7 +2,7 @@
 name: sync-cc-tips
 description: 从 Claude Code 最新 changelog 自动同步 tips.jsonl：按环境可用性与可感知性双重门禁新增条目、修正过时内容、删除已废弃功能，写入后做九项完整性校验并推进同步锚点，最后调用 commit-cc-plugin 提交。触发场景：用户说 "/sync-cc-tips"、"更新tips"、"同步tips"、"tips需要更新"、"从changelog更新tips"、"sync tips"。可附带版本数量参数，如 "/sync-cc-tips 5" 表示只看最近5个版本。
 metadata:
-  version: "2.3.3"
+  version: "2.3.4"
   author: desktop client team
 compatibility: 需要 Python 3（标准库，无第三方依赖）——第一步取 changelog 走 urllib 两跳（raw.githubusercontent.com → api.github.com），两跳均失败时降级为 WebFetch；第三步斜杠名取证需本机 claude 二进制（默认 npm 全局安装路径，可用 --binary 指定）。脚本经 Bash 调用 Windows 原生 Python，二者文件系统视图不同，临时文件一律用仓库内相对路径。流程末尾调用 commit-cc-plugin skill 完成提交推送。
 allowed-tools: Bash WebFetch Read Write Edit Grep AskUserQuestion Skill
@@ -155,11 +155,11 @@ python $S/validate_tips.py        # 基线体检：{ok, entries, failed, checks}
 | Bullet 摘要 | 提取的主标识符 | 命中情况 | 判定 |
 |---|---|---|---|
 | Added CLAUDE_CODE_PROJECT_DIR_NAME env var... | `CLAUDE_CODE_PROJECT_DIR_NAME` | 未命中 | 🆕 新增 |
-| Fixed auto mode in very long sessions... | （无用户可操作标识符，纯 bug fix） | — | ⏭️ 跳过（非用户可操作功能） |
+| Fixed auto mode in very long sessions... | （无用户可操作标识符，纯内部修复） | — | ⏭️ 跳过（内部实现修复，无行为差异） |
 | Changed /doctor to also report plugin health... | `/doctor` | 命中 `ids`，对应「/doctor-配置体检」 | ✏️ 修改 |
 | Added a badge showing the current permission mode in the footer... | （无带语法标记的标识符——`badge`/`footer` 是裸英文词，索引有意不收） | 索引查不到，按语义人工核对已有「权限模式-footer-徽章」条目 | ⏭️ 跳过（已覆盖） |
 
-⚠️ **末行演示的是索引的能力边界，不是可自动化的命中。** `build_alias_index.py` 只收带语法标记的标识符，纯功能描述型 bullet（无斜杠命令、无 flag、无环境变量、无 settings 键）在索引里必然查不到——此时**不要**因为「未命中」就判新增，改为按语义人工核对。收裸英文词是已被证伪的方案（见文末黑名单），不能为了让这类 bullet 自动命中而放宽索引。
+⚠️ **表中无标识符的两行（`Fixed` 与 `badge`）演示的是索引的能力边界，不是可自动化的命中。** `build_alias_index.py` 只收带语法标记的标识符，纯功能描述型 bullet 在索引里必然查不到——此时**不要**因为「未命中」就判新增，改为按语义人工核对。收裸英文词是已被证伪的方案（见文末黑名单）。
 
 **判定归类为四种：**
 - 🆕 新增（判定规则见下方「🆕 新增条件」）
@@ -176,8 +176,8 @@ python $S/validate_tips.py        # 基线体检：{ok, entries, failed, checks}
 
 ### 🆕 新增条件
 满足以下**全部条件**才生成新条目：
-- 属于对用户操作有实质影响的功能（新 CLI flag、新子命令、新 Hook 事件、新 settings.json 设置项、新交互命令）
-- **判重**：提取该功能点的所有主标识符（flag 名、设置项名、命令名、环境变量名，如 `respondToBashCommands`、`!命令`），在 `build_alias_index.py` 产出的 `ids`/`aliases` 中逐一查找——**任一命中 → 跳过，不新增**；全部未命中才算新增
+- 属于对用户操作有实质影响的功能：新增了**用户能显式调用或配置的入口**——CLI flag、子命令、斜杠命令、快捷键、Hook 事件与字段、settings.json 键、环境变量、内置 skill、模型与档位。⚠️ 上列是举例不是白名单，判据是**能否被用户显式调用或配置**
+- **判重**：提取该功能点的所有主标识符（flag 名、设置项名、命令名、环境变量名，如 `respondToBashCommands`、`!命令`），在 `build_alias_index.py` 产出的 `ids`/`aliases` 中逐一查找——**任一命中 → 跳过，不新增**；全部未命中才算新增。**Fixed / Improved 不因类型直接跳过**：修复改变了用户可观察行为（原来能跑现在被拦、原来报错现在正常、安全边界或上限变化）时照常过下面两道门，纯重构、性能微调、依赖升级才跳过
 - **环境可用性门**：该功能在本机 harness 下确实能跑。mac/Linux-only、Enterprise 席位或组织席位、**企业 managed 配置**、**自建网关**、cloud-SDK、claude.ai 账号、**VS Code / JetBrains 扩展专属**（本机只在终端使用 Claude Code）等本机用不了的 → 标记 `⏭️ 跳过（本机不可用）`，不占坑。⚠️ 判据是「有无硬性阻断」：条目**主体**是扩展专属功能才跳过；主体本机可用而只在某句提到扩展（如 `/plugin` 安装即时生效顺带提 VS Code 对话框），是**删掉那半句、保留条目**。反向同样成立——本机确实自建了网关，网关类条目就没有阻断，照常新增
 - **可感知性门**：用户能亲眼看到该功能生效或未生效（判据与豁免见下节），否则 → 标记 `⏭️ 跳过（不可感知）`。⚠️ **四条件按上列顺序判定，先失败的那道门即定子原因**：已被环境可用性门判「本机不可用」的功能点**不再过本门**，因此也用不到本门的两条豁免——环境门是无豁免的硬闸，可用性问题一律在那里终结
 
@@ -259,6 +259,7 @@ python .claude/skills/sync-cc-tips/scripts/check_slash_name.py <斜杠名>
 - 已有条目的命令语法与 changelog 不符（如 flag 名称变更）
 - 已有条目描述的行为已被新版本改变
 - 已有条目的例子中使用了已不存在的 flag 或子命令
+- **无语法标记的 bullet 不得因索引查不到而跳过**：判重索引只收带语法标记的标识符，`Added Code Mode support … on Amazon Bedrock` 这类纯名词描述在索引里必然查不到，只能按功能名在库里**人工全文核对**。⚠️ 拿 changelog 的裸英文词去全库匹配已被实测证伪（见上方索引能力边界）
 - **不修改**：仅措辞差异、风格调整、无实质差异的改动
 
 **修改即覆盖旧语义，不追加版本沿革**：同一条目只保留最新语义，不在 `body` 里逐版本累积"v2.1.196 新增…v2.1.220 改为…"这类历史。
@@ -281,9 +282,10 @@ python .claude/skills/sync-cc-tips/scripts/check_slash_name.py <斜杠名>
 - changelog 明确标注 `Removed`、`Deprecated`、`no longer available`
 - 功能已被完全移除（不是"有了更好的替代"，而是彻底消失）
 - **可感知性回溯**：changelog 表明某已有条目描述的机制已退化为不可感知（如原本会弹提示的行为改为静默生效），按「👁️ 可感知性门」重判，判 ❌ 则列为待删
+- **无语法标记的 Removed / Deprecated bullet 同样不得跳过**：如「Removed the 200-subagent cap」不含任何标识符，索引查不到就静默漏删。须按被移除的功能名在库里人工核对，有对应条目才列待删
 - **不删除**：changelog 只是新增了替代功能，旧功能仍可用
 
-> 存量库中**未被本轮 changelog 触及**的不可感知条目不在本 skill 的自动删除范围内——本 skill 只处理 changelog 驱动的差异。批量清理属于人工发起的一次性维护（用户主动发起的全量复审），走「⏭️ 跳过」判据人工复核后由用户拍板，不由本 skill 自行扫库删除。
+> 存量库中**未被本轮 changelog 触及**的条目不进本轮删除判定——本 skill 只处理 changelog 驱动的差异，不自行扫库。**保留一条仍有效的技巧，代价远小于误删一条真实可用的功能**；判据只在 changelog 说出「它没了或它变了」时才启动。
 
 ### 格式校验（每条写入前执行）
 
