@@ -21,7 +21,7 @@ git config core.hooksPath .githooks
 | 1 | 每插件两份 `plugin.json` 的 `version` 同值 | 两个 harness 读到不同版本号 |
 | 2 | hook 配置与 Claude Code 契约相符 | hook 静默失效——不报错、不中断、无痕迹 |
 | 3 | marketplace 条目合规与 `.claude-plugin/` 目录内容 | 条目写歪多数不报错，只是静默退回「跟随分支最新」、整条加载失败，或插件正常加载而组件全部不出现 |
-| 4 | `.claude/skills/` 每个 skill 在 `.kiro`/`.agents` 都有符号链接 | Kiro 或 Codex 侧看不到该 skill |
+| 4 | `.claude/skills/` 每个 skill 在 `.kiro`/`.agents` 都有可解析的目录镜像 | Kiro 或 Codex 侧看不到该 skill；Windows 的 `core.symlinks=false` 会把符号链接检成普通文件 |
 | 5 | 镜像不指向已删除的 skill | 悬空链接 |
 | 6 | 镜像以 `120000` 模式入库 | `core.symlinks=false` 时会存成普通文件，克隆到别的机器就不是链接 |
 | 7 | `evals/` 下每个子目录都含 `case.yaml` 或 `prompt.md` | 缺 marker 的目录被 `claude plugin eval` 静默忽略——少跑一个 case，而总数只在 verbose 输出里 |
@@ -67,7 +67,7 @@ git config core.hooksPath .githooks
 
 ### `check_skill_mirrors.py`：第 4–6 项，判据是「这个 skill 由本仓分发吗」
 
-第 4–6 项由 `check_skill_mirrors.py` 实现（10 个单元测试）。⚠️ **它 2026-09-14 前是内联在 `pre-commit` 里的 sh，是七项中唯一没有单测的一项**；抽成脚本不是为了整齐，而是因为它的判据被撞出了一个错，而当时没有任何测试宿主能承接对这个判据的断言。
+第 4–6 项由 `check_skill_mirrors.py` 实现（11 个单元测试）。脚本内部做四项检查：正向缺失、反向悬空、工作区可解析性、索引模式。第三项专门防 Windows 的“索引是 120000、工作区却是普通文件”的伪链接——这种 checkout 在 Git 看来没坏，但 harness 遍历不到 `SKILL.md`。⚠️ **它 2026-09-14 前是内联在 `pre-commit` 里的 sh，是七项中唯一没有单测的一项**；抽成脚本不是为了整齐，而是因为它的判据被撞出了一个错，而当时没有任何测试宿主能承接对这个判据的断言。
 
 🔴 **「由本仓分发」有两条正交的排除理由，缺任一条都误判：**
 
