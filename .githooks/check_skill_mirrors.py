@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """校验 .claude/skills 的双 harness 符号链接镜像完整性。
 
-三项检查，都是「失效了不报错」的形态：
+四项检查，都是「失效了不报错」的形态：
   1. 正向——每个由本仓分发的 skill 都要在 .kiro/skills 与 .agents/skills 有同名镜像。
      缺了则该 skill 在对应 harness 里根本不被发现，而两个 harness 都不会因此报错。
   2. 反向——镜像指向已删除的 skill。悬空链接同样静默。
-  3. 模式——镜像必须以 120000（symlink）入库。core.symlinks=false 时 git 会把它们
-     存成内容为路径字符串的普通文件（100644），克隆到另一台机器就不是链接了。
+  3. 工作区——镜像必须能解析为 skill 目录。即使索引里是 120000，Windows 工作区在
+     core.symlinks=false 时仍会把它检成内容为路径字符串的普通文件，harness 无法加载。
+  4. 模式——镜像必须以 120000（symlink）入库，避免普通文件被提交为镜像。
 
 🔴 「哪些目录该有镜像」有**两条正交的排除理由**，缺任何一条都会误判：
 
@@ -94,6 +95,22 @@ def check_forward(repo_root, ignored=None):
     return problems
 
 
+def check_worktree_entries(repo_root, ignored=None):
+    """镜像在当前工作区必须能作为目录遍历，不能只是写着目标路径的普通文件。"""
+    problems = []
+    root = pathlib.Path(repo_root)
+    for name in distributed_skills(root, ignored):
+        for mirror in MIRRORS:
+            rel = f"{mirror}/skills/{name}"
+            entry = root / rel
+            if entry.exists() and not entry.is_dir():
+                problems.append(
+                    f"{rel} 工作区不是 skill 目录"
+                    "（常见原因：core.symlinks=false 把符号链接检成了普通文件；"
+                    "修复：启用符号链接后重新检出该路径）")
+    return problems
+
+
 def check_reverse(repo_root):
     """镜像指向已不存在的 skill。
 
@@ -136,6 +153,7 @@ def check_modes(repo_root):
 
 def check_all(repo_root, ignored=None):
     return (check_forward(repo_root, ignored)
+            + check_worktree_entries(repo_root, ignored)
             + check_reverse(repo_root)
             + check_modes(repo_root))
 

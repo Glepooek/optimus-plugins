@@ -38,6 +38,14 @@ def make_mirrors(root, name, mirrors=(".kiro", ".agents")):
         p.mkdir(parents=True, exist_ok=True)
 
 
+def make_plaintext_mirrors(root, name, mirrors=(".kiro", ".agents")):
+    """模拟 Windows 在 core.symlinks=false 时检出的伪链接普通文件。"""
+    for m in mirrors:
+        p = root / m / "skills" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"../../.claude/skills/{name}", encoding="utf-8")
+
+
 class TestSkillMirrors(unittest.TestCase):
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp())
@@ -68,6 +76,18 @@ class TestSkillMirrors(unittest.TestCase):
         problems = check_forward(self.root)
         self.assertEqual(len(problems), 1)
         self.assertIn(".agents/skills/alpha", problems[0])
+
+    def test_plaintext_checkout_mirrors_are_reported_as_unloadable(self):
+        """索引是 symlink 仍不够：工作区普通文件会让 harness 找不到 SKILL.md。"""
+        make_skill(self.root, "alpha")
+        make_plaintext_mirrors(self.root, "alpha")
+
+        problems = check_all(self.root)
+
+        self.assertEqual(len(problems), 2)
+        self.assertTrue(all("工作区不是 skill 目录" in p for p in problems))
+        self.assertTrue(any(".kiro/skills/alpha" in p for p in problems))
+        self.assertTrue(any(".agents/skills/alpha" in p for p in problems))
 
     # --- 排除理由 (一)：不是一个 skill ---
 
