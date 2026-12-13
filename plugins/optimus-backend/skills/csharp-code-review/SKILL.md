@@ -2,7 +2,7 @@
 name: csharp-code-review
 description: 用于审查 C# 代码的 Microsoft 编码规范、命名标准、代码质量，以及注释/XML 文档、异常处理/取消令牌传播等 API 健壮性问题。当用户提到：审查/检查/review C# 代码、.cs 文件、C# 项目代码规范、准备合并/PR、代码质量检查、命名约定问题、代码风格统一、注释规范、文档注释时，务必使用此 skill。也适用于用户询问"这段 C# 代码有什么问题"、"帮我看看这个类的命名"、"检查一下代码规范"等场景。
 metadata:
-  version: "1.8.0"
+  version: "1.8.1"
   author: desktop client team
   category: quality
 compatibility: 需要 .NET/C# 代码库；支持基于用户粘贴代码审查，也可扫描本地代码库（Grep/Glob）；无外部 CLI/MCP 依赖。
@@ -106,7 +106,7 @@ allowed-tools: Read Grep Glob
 | 8 | 异常处理 | `references/05-error-handling.md` § 1. 失败表达、§ 4. 捕获边界与过滤 | 失败表达方式统一；禁止静默吞异常 |
 | 9 | 异步模式 | `references/04-async-programming.md` § 2. 反模式表、§ 6. CancellationToken 传播 | 禁止 `.Result`/`.Wait()`；`CancellationToken` 传播 |
 | 10 | API 设计与健壮性 | `references/13-api-design.md` § 2. 设计原则；`references/05-error-handling.md` 全篇 | 隐式依赖契约显式说明；异常语义统一；取消令牌传播 |
-| 11 | 注释与文档 | `references/17-comments-docs.md` § 1. 注释哲学、§ 2. XML 注释、§ 3. 标记注释 | 注释解释 WHY 而非 WHAT；公共 API XML 注释完整且按标签分行；TODO/HACK/XXX 带原因与 issue；禁止注释旧代码 |
+| 11 | 注释与文档 | `references/17-comments-docs.md` § 1. 注释哲学、§ 2. XML 注释、§ 3. 标记注释 | 注释解释 WHY 而非 WHAT；公共 API XML 注释完整，块级标签在长内容或含多个子标签时分行；TODO/HACK/XXX 带原因与 issue；禁止注释旧代码 |
 
 ## 快速初审
 
@@ -117,7 +117,7 @@ allowed-tools: Read Grep Glob
 3. **字符串**（#3）：简单拼接用插值 `$""`，循环用 `StringBuilder`
 4. **结构**（#4）：文件作用域 namespace、Allman 大括号、成员顺序（`#region` 可选）、`using` 不分区且无无用项、`System.*` 在前
 5. **健壮性**（#8、#10）：异常处理语义是否统一、异步方法是否吞没异常、`CancellationToken` 是否传播
-6. **注释与文档**（#11）：注释解释 WHY 而非 WHAT；公共 API XML 注释完整且按标签分行；TODO/HACK/XXX 带原因与 issue；禁止用注释保留旧代码
+6. **注释与文档**（#11）：注释解释 WHY 而非 WHAT；公共 API XML 注释完整，块级标签在长内容或含多个子标签时分行；TODO/HACK/XXX 带原因与 issue；禁止用注释保留旧代码
 
 ## 权威参考
 
