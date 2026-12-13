@@ -1,6 +1,6 @@
 # 17 · 注释与文档
 
-> 更新历史：2026-08-21 创建。
+> 更新历史：2026-08-21 创建；2026-12-13 明确 XML 注释按标签分行格式。
 
 注释回答"为什么"，代码回答"是什么"。本篇约束注释哲学、XML 文档、标记注释与仓库文档。XML 注释义务联动 `13` 章（公共 API）。
 
@@ -12,7 +12,7 @@
 - **必须**：注释与代码保持同步——改代码时检查受影响注释
 
 ```csharp
-// ❌ 注释补坏命名：名字不清，靠注释解释"是什么"，命名应自己说话
+// ❌ 拿注释补救坏命名：名字没表达语义时，不要靠注释解释"是什么"，应直接改成能自己说明用途的名字
 // 处理临时数据的临时变量（用来在循环里存最小值）
 int temp = int.MaxValue;
 foreach (var v in values)
@@ -29,6 +29,7 @@ foreach (var v in values)
 - **必须**：公共 API 配 XML 注释，用于生成 API 文档（联动 `13` 章）
 - **必须**：公共成员 XML 覆盖：用途（`<summary>`）、参数（`<param>`）、返回（`<returns>`）、异常（`<exception>`）
 - **应该**：`<remarks>` 记录非显而易见的契约 / 约束
+- **必须**：`<summary>`、`<remarks>` 等 XML 注释标签按标签分行书写：开始标签、说明文字、结束标签各占一行
 - **禁止**：XML 注释留空或复制签名（`<summary>Gets or sets the name.</summary>` 无信息价值）
 - **应该**：私有成员不强制 XML，用行注释说明 WHY
 
@@ -38,8 +39,12 @@ foreach (var v in values)
 public string Name { get; set; }
 
 // ✅ 有信息的注释：说用途、说约束（非显而易见的部分）
-/// <summary>订单显示名；为空时界面回退为订单号。</summary>
-/// <remarks>本地化文案在 <see cref="Resources.Order.Name"/>，勿在代码内拼接。</remarks>
+/// <summary>
+/// 订单显示名；为空时界面回退为订单号。
+/// </summary>
+/// <remarks>
+/// 本地化文案在 <see cref="Resources.Order.Name"/>，勿在代码内拼接。
+/// </remarks>
 public string? Name { get; set; }
 ```
 
