@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.0] - 2026-12-13
+
+### Added
+- 审查清单新增第 11 类「注释与文档」：核对注释是否解释 WHY、公共 API XML 注释是否完整、TODO/HACK/XXX 是否带原因与 issue，以及是否用注释保留旧代码
+- 快速初审同步加入「注释与文档」检查项，避免只有完整审查才覆盖注释规范
+- 新增 `evals/01-comment-documentation/` 注释审查 eval case，覆盖公共 API XML 注释、WHY 注释、TODO 标记与注释旧代码四类问题
+
+### Changed
+- 公共 API 的 XML 注释示例改为多行标签格式，并明确 `<summary>` / `<remarks>` 等标签按标签分行书写
+
 ## [1.7.1] - 2026-11-14
 
 ### Fixed
