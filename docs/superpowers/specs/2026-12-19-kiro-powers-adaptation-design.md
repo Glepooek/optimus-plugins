@@ -1,7 +1,7 @@
 # Kiro Powers 适配设计
 
 > 日期：2026-12-19
-> 状态：待用户复审（假设已按用户回答调整：公开 GitHub 分发、仅 Kiro CLI（Windows 原生、全员 ≥ 3.9.0）、仅 `optimus-frontend`；§13 的三个事实问题已确认）
+> 状态：**已放弃（2026-12-19）**——E1 实测失败：根 `plugin.json` 会让 Codex 丢失 frontend 的全部 MCP，用户裁决不做 power 形态，详见 `docs/superpowers/reports/2026-12-19-kiro-powers-pilot-results.md`。以下内容保留为调研与决策记录，不再作为实施依据。（原状态：待用户复审，假设已按用户回答调整：公开 GitHub 分发、仅 Kiro CLI（Windows 原生、全员 ≥ 3.9.0）、仅 `optimus-frontend`）
 > 类型：第三 harness 分发入口（Claude Code / Codex / Kiro）
 > 调研基线：Kiro 官方文档 `powers`（2026-11-12）、`powers/create`（2026-12-08）、`powers/installation`（2026-12-08）、`skills`（2026-12-17）、`hooks/types`、`mcp/configuration`；Agent Plugins 规范 1.1.0（agent-plugins.org）
 > 与既有 spec 的关系：延续 `2026-11-28-codex-compatibility-hardening-design.md` 的「能力声明必须真实」原则；本文件不覆盖其任何结论

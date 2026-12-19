@@ -1,5 +1,7 @@
 # Kiro Powers 适配（optimus-frontend）Implementation Plan
 
+> **状态：已作废（2026-12-19）。** Task 1–2 已执行，E1 失败（根 `plugin.json` 使 Codex 丢失 frontend 全部 MCP），用户裁决放弃 power 形态；Task 3–15 不再执行。结论见 `docs/superpowers/reports/2026-12-19-kiro-powers-pilot-results.md`。本文件保留为决策记录。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 让 `optimus-frontend` 能作为 Kiro power 经 Kiro CLI 安装（skills + MCP，随后 hooks），同时不改动 SKILL.md、不影响 Claude Code 与 Codex 两侧现有行为。
