@@ -34,6 +34,20 @@
 
 ---
 
+## 仓库结构速览
+
+| 目录 | 职责 |
+|---|---|
+| `plugins/<plugin>/` | 对外发布的插件产物（skill / agent / hook / MCP 声明）；安装单元 |
+| `.claude/skills/` | 本仓维护自用、不发布的 skill，镜像到 `.kiro/skills/` 与 `.agents/skills/` |
+| `.claude/rules/` | 四份产物规范，Claude Code 按编辑路径自动加载；Codex 侧须主动读取 |
+| `.githooks/` | 十项仓库一致性门禁与全仓单测入口（见「本地测试」） |
+| `knowledge-base/` | 可被 skill 检索的规范条款（`index.jsonl`） |
+| `docs/` | 叙述性资料：specs / plans / reports / todo-list / 外部备份 |
+| `.claude-plugin/`、`.agents/plugins/` | 两个 harness 的 marketplace 清单入口 |
+
+---
+
 ## Skill 分层与调用
 
 **两层 skill，不要混淆：**
@@ -51,7 +65,7 @@
 
 ## 产物规范（四份规则文件，按编辑路径自动加载）
 
-| 规则文件 | 承载什么 | 编辑什么时自动加载 |
+| 规则文件 | 承载什么 | Claude Code 自动加载路径 |
 |---|---|---|
 | `.claude/rules/skill-conventions.md` | SKILL.md 六字段 frontmatter、执行前置校验、需求预告、持续优化约定 | `**/SKILL.md` |
 | `.claude/rules/doc-conventions.md` | 编辑铁律、CHANGELOG 格式、README 六章节（skill/agent 两栏差异） | `**/CHANGELOG.md`、`plugins/*/skills/**/README.md`、`plugins/*/agent-docs/**/*.md` |
@@ -119,7 +133,7 @@
 | marketplace 的插件 `description` / `displayName` 等展示元数据 | ❌ | — | — | ❌ |
 | **只改 `plugin.json` 自身的 `version`** | ❌ | — | — | ❌ |
 | 外部引用条目的 `sha` / `ref` | — 无该文件 | — | — | ❌ |
-| `.claude/`、`.github/`、`docs/`、`knowledge-base/`、`AGENTS.md`、`CLAUDE.md` | ❌ | — | — | ❌ |
+| `.claude/`、`.github/`、`docs/`、`knowledge-base/`、`AGENTS.md` | ❌ | — | — | ❌ |
 
 **三条反直觉之处：**
 
@@ -222,6 +236,6 @@ Codex 冒烟本地可跑 `CODEX_HOME=<临时目录> python .githooks/codex_smoke
 | `.claude-plugin/marketplace.json` | 插件清单与展示元数据；顶层 `version` 仅记录集合构成，**不是插件版本来源** | 两者共用 |
 | `.agents/plugins/marketplace.json` | Codex plugin marketplace 安装入口 | Codex 专属 |
 | `.claude/rules/`（四份，按编辑路径自动加载） | 各自承载什么见「产物规范」节 | 两者共用 |
-| `.githooks/`（`pre-commit` 薄入口 + `repository_gates.py` catalog + 两个 runner + 七个自检脚本） | 十项提交门禁与全仓单测入口，检查项与判据见 `.githooks/README.md`；需 `git config core.hooksPath .githooks` 启用自动触发 | 两者共用 |
+| `.githooks/`（`pre-commit` 薄入口 + `repository_gates.py` catalog + 两个 runner + `repository_inventory.py` 测试发现器 + 七个自检脚本；`codex_smoke.py` 为 CI 专用冒烟） | 十项提交门禁与全仓单测入口，检查项与判据见 `.githooks/README.md`；需 `git config core.hooksPath .githooks` 启用自动触发 | 两者共用 |
 
 **已被 gitignore 的目录（有意排除，非缺失）：** `.claude/skills/darwin-skill/`（⚠️ 其中 `results.tsv` 已 `git add -f` 入库，**不受该行影响**，见「darwin-skill 评分门禁」节）、`.remember/`、`.codegraph/`、`.superpowers/`、`.playwright-cli/`、`.playwright-mcp/`
