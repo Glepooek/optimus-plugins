@@ -7,8 +7,8 @@
 
 挂在 hook 而非 skill 里，是因为 Codex 侧走标准 git 流程，读不到 skill 正文。
 
-计数口径：下面登记 **7 个脚本**，覆盖 .githooks/README.md「检查项」表里的
-**10 个逻辑检查**（check_skill_mirrors.py 一个脚本覆盖第 4–6 项，check_plugin_versions.py 覆盖第 1、9 项）。两个数不是
+计数口径：下面登记 **8 个脚本**，覆盖 .githooks/README.md「检查项」表里的
+**11 个逻辑检查**（check_skill_mirrors.py 一个脚本覆盖第 4–6 项，check_plugin_versions.py 覆盖第 1、9 项）。两个数不是
 同一个单位，不要互相换算。
 
 执行方：run_repository_gates.py（pre-commit 与 CI 的 gates-hooks 都经它）。
@@ -92,4 +92,11 @@ GATES: tuple[Gate, ...] = (
     # 合法的专属路径用 `codex-portability: allow-harness-path reason=...` 标记豁免。
     # 判据见 spec §6.2 与脚本 docstring。
     Gate("skill-portability", ".githooks/check_skill_portability.py", (".",)),
+
+    # --- 检查项 11：活跃文档引用的 plugins/ 路径真实存在 ---
+    # 文档指到已删除/改名的插件或文件时不报错，读者与后续 agent 会按图索骥落空。
+    # 只认显式 `plugins/<slug>...` 路径，占位符/通配与别的目录下的同名子路径跳过；
+    # 排除 docs/、CHANGELOG、known-issues 与 claude-code-plugin-system 领域的通用示例。
+    # 判据见脚本 docstring。
+    Gate("doc-refs", ".githooks/check_doc_refs.py", (".",)),
 )
