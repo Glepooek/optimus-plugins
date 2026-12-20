@@ -1,6 +1,6 @@
 # Claude Code 插件系统规范
 
-> 版本：1.0.0
+> 版本：1.0.1
 
 > 面向 **Claude Code 插件的创作、分发与治理**。收录清单 schema 与组件装配契约、marketplace 目录与七种插件源、版本解析与缓存语义、插件间依赖的版本约束、两套安装推荐协议、企业托管与门禁设置。内容取自官方 [Plugins](https://code.claude.com/docs/zh-CN/plugins)、[Plugins reference](https://code.claude.com/docs/zh-CN/plugins-reference)、[Plugin marketplaces](https://code.claude.com/docs/zh-CN/plugin-marketplaces)、[Plugin dependencies](https://code.claude.com/docs/zh-CN/plugin-dependencies)、[Plugin hints](https://code.claude.com/docs/zh-CN/plugin-hints)、[Plugin relevance](https://code.claude.com/docs/zh-CN/plugin-relevance) 六篇 2026-09-12 版本。
 
@@ -99,7 +99,7 @@
 
 条目索引在 `index.jsonl`，检索方式见 `knowledge-base/README.md` § 消费方式。本领域的机械可判定条款部分落地在 `.githooks/check_external_entries.py`（本仓 `marketplace.json` 外部引用条目的提交门禁），挂在 `.githooks/pre-commit` 上；覆盖范围见 `.githooks/README.md`。
 
-⚠️ 本仓 `plugins/*/` 下的八个插件与根 `.claude-plugin/marketplace.json` 是**被本领域约束的对象**，不是消费者——它们不检索本领域。本仓专属的版本管理约定（两份 `plugin.json` 同值、marketplace 顶层 version 的升级时机、条目内永不写 `version`）在 `AGENTS.md`，它建立在本领域的官方机制事实之上，两者是约定与判据的分层关系，不是重复。
+⚠️ 本仓 `plugins/*/` 下的本地插件与根 `.claude-plugin/marketplace.json` 是**被本领域约束的对象**，不是消费者——它们不检索本领域。本仓专属的版本管理约定（两份 `plugin.json` 同值、marketplace 顶层 version 的升级时机、条目内永不写 `version`）在 `AGENTS.md`，它建立在本领域的官方机制事实之上，两者是约定与判据的分层关系，不是重复。
 
 ## 权威参考
 

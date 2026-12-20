@@ -1,3 +1,8 @@
+## [1.1.1] - 2026-12-20
+
+### Changed
+- `reference/lark-cli.md` 与索引摘要中已不存在的 `optimus-feishu-plugin` 改为指向 `optimus-qa` 的飞书项目 skills
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

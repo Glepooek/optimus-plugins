@@ -2,7 +2,7 @@
 name: sync-cc-tips
 description: 从 Claude Code 最新 changelog 自动同步 tips.jsonl：按环境可用性与可感知性双重门禁新增条目、修正过时内容、删除已废弃功能，写入后做九项完整性校验并推进同步锚点，最后调用 commit-cc-plugin 提交。触发场景：用户说 "/sync-cc-tips"、"更新tips"、"同步tips"、"tips需要更新"、"从changelog更新tips"、"sync tips"。可附带版本数量参数，如 "/sync-cc-tips 5" 表示只看最近5个版本。
 metadata:
-  version: "2.3.4"
+  version: "2.3.5"
   author: desktop client team
 compatibility: 需要 Python 3（标准库，无第三方依赖）——第一步取 changelog 走 urllib 两跳（raw.githubusercontent.com → api.github.com），两跳均失败时降级为 WebFetch；第三步斜杠名取证需本机 claude 二进制（默认 npm 全局安装路径，可用 --binary 指定）。脚本经 Bash 调用 Windows 原生 Python，二者文件系统视图不同，临时文件一律用仓库内相对路径。流程末尾调用 commit-cc-plugin skill 完成提交推送。
 allowed-tools: Bash WebFetch Read Write Edit Grep AskUserQuestion Skill
@@ -470,7 +470,7 @@ echo "{最新版本}" > .claude/skills/sync-cc-tips/.last-synced-version
 | 把规则写成「某日确认」「某日反转」 | 规则的效力来自它是规则，不来自决策日期。给判据盖上日期会让它读起来像一次临时决定，且日期逐轮累积就成了版本考古——正文该讲「现在按什么办」，不该讲「哪天决定的」 | 判据、约束、警示一律写成**无日期的规范条款**。**实测数值、实跑快照、某次清理的规模一律不进正文**——它们回答「结论怎么来的」，执行时用不到，落 `references/measurements.md` 并在那里标注观测日期与当时样本量；正文只留判据本身加一句指针。缺陷时间线归 `known-issues.md`（逐轮叙事进 `known-issues-archive.md`），版本时间线归 `CHANGELOG.md` |
 | 让 `check_slash_name.py` 直接下结论、或据 `verdict` 就写斜杠形式而不看 `evidence` | `name:"init"` 这类短名会命中 JS 解析器的无关字符串。脚本给 `warning` 时尤须复查——**「命令跑通且数字属实」≠「输出能支撑那个判断」** | `verdict` 只是模式匹配结果，看 `evidence[].context` 与 `registry_markers` 自行确认是注册体 |
 
-> `.claude/` 下的 skill 文件本身不触发版本号升级（遵循 CLAUDE.md 规范）
+> `.claude/` 下的 skill 文件本身不触发版本号升级（遵循 AGENTS.md 规范）
 
 ## 📁 配套文件
 

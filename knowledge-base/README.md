@@ -171,7 +171,7 @@ skill 需要引用某条规范/知识时，先用 Grep 在对应领域的 `index
 | 消费者 | 消费哪个领域 | 消费方式 |
 |---|---|---|
 | `.githooks/check_hook_configs.py` | `claude-code-hooks` | 脚本型消费者；报错携带索引条目 ID。注意 `plugins/*/hooks/` 三处配置是**被约束的对象**，不是消费者 |
-| `.githooks/check_external_entries.py` | `claude-code-plugin-system` | 脚本型消费者；报错携带索引条目 ID。注意 `.claude-plugin/marketplace.json` 与 `plugins/*/` 八个插件是**被约束的对象**，不是消费者 |
+| `.githooks/check_external_entries.py` | `claude-code-plugin-system` | 脚本型消费者；报错携带索引条目 ID。注意 `.claude-plugin/marketplace.json` 与 `plugins/*/` 本地插件是**被约束的对象**，不是消费者 |
 | `.claude/skills/record-tools` | `tools` | 唯一写入方；新增工具前先查重、写入后同步索引 |
 
 ### 目前无消费者的领域
