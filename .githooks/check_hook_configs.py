@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""校验 hooks.json 的配置与 Claude Code hook 契约是否相符。
+"""校验插件 hook 配置与 Claude Code / Codex 契约是否相符。
 
-只做**机械可判定**的检查——判据全部来自 knowledge-base/claude-code-hooks/，
-每条报错都指向对应的索引条目，便于查完整判据。需要判断意图的事项
-（事件选型是否恰当、additionalContext 措辞是否像系统指令）不在这里，
-按 knowledge-base 的 enforcement=review 走人工评审。
+Claude Code 侧检查 plugins/*/hooks/hooks.json 与 .claude/settings*.json，
+判据来自 knowledge-base/claude-code-hooks/；
+Codex 侧检查 plugins/*/hooks/codex-hooks.json，判据来自 0.179.0 实测的
+app-server hooks/list 与内嵌 hook I/O schema（见 knowledge-base/tools/reference/codex-cli.md）。
+只做机械可判定项，意图判断走人工评审。
 
 挂在 .githooks/ 而非 skill 里，与 check_plugin_versions.py 同理：
 Codex 侧走标准 git 流程读不到 skill 正文，写在那里的检查在 Codex 下不生效。
@@ -27,6 +28,16 @@ KNOWN_EVENTS = {
     "FileChanged", "WorktreeCreate", "WorktreeRemove", "PreCompact", "PostCompact",
     "PreModelSwitch", "PostModelSwitch", "Elicitation", "ElicitationResult",
 }
+
+# --- Codex 0.179.0 插件 hook 事实表（实测 + app-server 协议 schema） ---
+# Codex 会静默忽略未识别的事件名（例如 Claude 的 Notification），因此必须在这里拦截。
+CODEX_KNOWN_EVENTS = {
+    "PreModelRequest", "PostModelRequest", "PreToolUse", "PermissionRequest",
+    "PostToolUse", "PreCompact", "PostCompact", "SessionStart", "SessionEnd",
+    "UserPromptSubmit", "SubagentStart", "SubagentStop", "Stop", "Interrupt",
+}
+CODEX_HANDLER_TYPES = {"command", "mcp_tool", "prompt", "agent"}
+CODEX_PLUGIN_ROOT_RE = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}([/\\][^\s\"']*)")
 
 # 不支持 matcher 的事件：写了会被静默忽略（claude-code-hooks.01.matcher-support）
 NO_MATCHER = {
@@ -238,19 +249,120 @@ def check_hooks_file(path, repo_root, hooks_required=True):
     return problems
 
 
-def check_all(repo_root):
-    """扫描 plugins/*/hooks/hooks.json 与 .claude/settings*.json，返回全部问题。"""
-    repo_root = pathlib.Path(repo_root)
-    targets = [(p, True) for p in sorted(repo_root.glob("plugins/*/hooks/hooks.json"))]
-    for name in ("settings.json", "settings.local.json"):
-        p = repo_root / ".claude" / name
-        if p.is_file():
-            targets.append((p, False))
+def _codex_root_ref_problems(command, hooks_json_path, where):
+    """校验 Codex hook 命令里的 ${CLAUDE_PLUGIN_ROOT} 路径引用。"""
+    problems = []
+    if not isinstance(command, str):
+        return problems
+    plugin_root = hooks_json_path.parent.parent.resolve()
+    for match in CODEX_PLUGIN_ROOT_RE.finditer(command):
+        rel = match.group(1).lstrip("/\\").replace("\\", "/")
+        if not rel:
+            continue
+        target = (plugin_root / rel).resolve()
+        try:
+            target.relative_to(plugin_root)
+        except ValueError:
+            problems.append(f"[{where}] 引用的路径越界：{match.group(0)}")
+            continue
+        if not target.exists():
+            problems.append(f"[{where}] 引用的路径不存在：{match.group(0)}")
+    return problems
+
+
+def check_codex_hooks_file(path, repo_root):
+    """校验一个 Codex 插件 hooks 文件（hooks/codex-hooks.json）。"""
+    path = pathlib.Path(path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        return [f"[{path}] 无法解析 JSON：{e}"]
+    except OSError as e:
+        return [f"[{path}] 无法读取：{e}"]
+
+    events = data.get("hooks") if isinstance(data, dict) else None
+    if not isinstance(events, dict):
+        return [f"[{path}] 缺顶层 hooks 对象"]
 
     problems = []
-    for t, hooks_required in targets:
-        problems.extend(check_hooks_file(t, repo_root, hooks_required))
-    return problems, len(targets)
+    for event, groups in events.items():
+        if event not in CODEX_KNOWN_EVENTS:
+            problems.append(
+                f"[{path.name}] Codex 未知事件名 {event!r}——"
+                f"Codex 会静默忽略未识别事件，不报错")
+            continue
+        if not isinstance(groups, list):
+            problems.append(f"[{path.name} {event}] 值必须是 matcher group 数组")
+            continue
+        for group in groups:
+            if not isinstance(group, dict):
+                problems.append(f"[{path.name} {event}] matcher group 必须是对象")
+                continue
+            matcher = group.get("matcher")
+            if matcher is not None and not isinstance(matcher, str):
+                problems.append(f"[{path.name} {event}] matcher 必须是字符串")
+            handlers = group.get("hooks")
+            if not isinstance(handlers, list):
+                problems.append(f"[{path.name} {event}] matcher group 缺 hooks 数组")
+                continue
+            for handler in handlers:
+                if not isinstance(handler, dict):
+                    problems.append(f"[{path.name} {event}] handler 必须是对象")
+                    continue
+                htype = handler.get("type")
+                if not isinstance(htype, str) or htype not in CODEX_HANDLER_TYPES:
+                    problems.append(
+                        f"[{path.name} {event}] type 取值 {htype!r} 非法，"
+                        f"应为 {sorted(CODEX_HANDLER_TYPES)}")
+                    continue
+                if htype != "command":
+                    continue
+                command = handler.get("command")
+                if not isinstance(command, str) or not command.strip():
+                    problems.append(f"[{path.name} {event}] command handler 缺非空 command")
+                else:
+                    problems.extend(
+                        _codex_root_ref_problems(command, path, f"{path.name} {event}"))
+                command_windows = handler.get("commandWindows")
+                if command_windows is not None:
+                    if not isinstance(command_windows, str) or not command_windows.strip():
+                        problems.append(
+                            f"[{path.name} {event}] commandWindows 必须是非空字符串")
+                    else:
+                        problems.extend(
+                            _codex_root_ref_problems(
+                                command_windows, path, f"{path.name} {event}"))
+                timeout = handler.get("timeout")
+                if timeout is not None and (
+                        isinstance(timeout, bool)
+                        or not isinstance(timeout, (int, float))
+                        or timeout <= 0):
+                    problems.append(f"[{path.name} {event}] timeout 必须是正数")
+                async_value = handler.get("async")
+                if async_value is not None and not isinstance(async_value, bool):
+                    problems.append(f"[{path.name} {event}] async 必须是布尔值")
+    return problems
+
+
+def check_all(repo_root):
+    """扫描 Claude / Codex 插件 hooks 文件与 .claude/settings*.json，返回全部问题。"""
+    repo_root = pathlib.Path(repo_root)
+    claude_targets = sorted(repo_root.glob("plugins/*/hooks/hooks.json"))
+    codex_targets = sorted(repo_root.glob("plugins/*/hooks/codex-hooks.json"))
+    settings_targets = [
+        repo_root / ".claude" / name
+        for name in ("settings.json", "settings.local.json")
+        if (repo_root / ".claude" / name).is_file()
+    ]
+
+    problems = []
+    for path in claude_targets:
+        problems.extend(check_hooks_file(path, repo_root, True))
+    for path in settings_targets:
+        problems.extend(check_hooks_file(path, repo_root, False))
+    for path in codex_targets:
+        problems.extend(check_codex_hooks_file(path, repo_root))
+    return problems, len(claude_targets) + len(settings_targets) + len(codex_targets)
 
 
 def main():

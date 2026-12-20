@@ -1,8 +1,9 @@
 {
   "name": "optimus-devops",
-  "version": "2.0.26",
-  "description": "DevOps：Jenkins 构建、项目分析、周报转写、Git 提交信息审查、skill 链接同步、.NET 取证输出解读与根因定位。dotnet-diagnose agent 与 SessionStart/PreToolUse/Notification Hook 仅 Claude Code 可用，Codex 侧直接使用 dotnet-diagnose-triage skill",
+  "version": "2.1.0",
+  "description": "DevOps：Jenkins 构建、项目分析、周报转写、Git 提交信息审查、skill 链接同步、.NET 取证输出解读与根因定位。PreToolUse 提交信息门禁 Hook 在 Claude Code 与 Codex 0.179.0+ 均可用（Codex 安装后需在 /hooks 信任插件 hooks）；dotnet-diagnose agent、SessionStart 技巧轮播与 Notification 权限通知仅 Claude Code 可用，Codex 侧直接使用 dotnet-diagnose-triage skill",
   "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
   "author": {
     "name": "optimus",
     "url": "https://www.optimus.cn"
@@ -13,11 +14,12 @@
   "interface": {
     "displayName": "Optimus DevOps",
     "shortDescription": "DevOps 与 CI/CD 工具集",
-    "longDescription": "DevOps：Jenkins 构建、项目分析、周报转写、Git 提交信息审查、skill 链接同步、.NET 取证输出解读与根因定位。dotnet-diagnose agent 与 SessionStart/PreToolUse/Notification Hook 仅 Claude Code 可用，Codex 侧直接使用 dotnet-diagnose-triage skill",
+    "longDescription": "DevOps：Jenkins 构建、项目分析、周报转写、Git 提交信息审查、skill 链接同步、.NET 取证输出解读与根因定位。PreToolUse 提交信息门禁 Hook 在 Claude Code 与 Codex 0.179.0+ 均可用（Codex 安装后需在 /hooks 信任插件 hooks）；dotnet-diagnose agent、SessionStart 技巧轮播与 Notification 权限通知仅 Claude Code 可用，Codex 侧直接使用 dotnet-diagnose-triage skill",
     "developerName": "Optimus",
     "category": "DevOps",
     "capabilities": [
-      "Skills"
+      "Skills",
+      "Lifecycle hooks"
     ],
     "defaultPrompt": [
       "开始一段 DevOps / CI-CD 任务"

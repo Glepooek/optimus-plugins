@@ -1,15 +1,21 @@
 # Codex CLI
 
 - **简介**：OpenAI 的命令行 coding agent。本仓库把它作为与 Claude Code 并列的第二个 harness，插件经 `.agents/plugins/marketplace.json` 与每插件 `.codex-plugin/plugin.json` 分发。
-- **安装方式**：`npm install -g @openai/codex@0.172.0`。CI 固定该版本，禁止 `latest`。
-- **已验证行为**（0.172.0，Windows）：
-  - `codex debug prompt-input "x"` 在未登录、无 API key 时可渲染模型可见的 skill 清单，条目格式 `\n- <plugin>:<skill>: <description>`，路径以别名根表加相对路径给出
+- **安装方式**：`npm install -g @openai/codex@0.179.0`。CI 固定该版本，禁止 `latest`。
+- **已验证行为**（0.179.0，Windows；0.172.0 的上一版记录保留在 git 历史中）：
+  - `codex debug prompt-input "x"` 在未登录、无 API key 时可渲染模型可见的 skill 清单，条目格式仍为 `\n- <plugin>:<skill>: <description>`，路径以别名根表加相对路径给出
   - `codex mcp list --json` 可零凭据列出插件 MCP，返回顶层数组，元素含 `name`
-  - `codex plugin add` **不校验** manifest 组件路径（缺失与越界路径均安装成功），不能作为加载成功判据
+  - `codex plugin add` 仍**不校验** manifest 组件路径（缺失与越界路径均可安装成功），不能作为加载成功判据
   - `CODEX_HOME` 必须指向已存在的目录
+  - **插件级 hooks 可加载**：`.codex-plugin/plugin.json` 的 `hooks` 字段支持文件路径字符串（本仓使用 `./hooks/codex-hooks.json`，已实测）；`codex app-server` 的 `hooks/list` 返回已注册 hook，含 `source: "plugin"`、`pluginId`、`eventName`、`enabled`、`trustStatus`、`currentHash`
+  - **信任闸门**：新安装的插件 hooks 为 `untrusted`，未信任时不执行；需在 TUI 执行 `/hooks` 审核并信任（trust 写入用户 `config.toml` 的 `[hooks.state."<key>"]`，字段为 `enabled`、`trusted_hash`、`trusted_content_hash`）；`codex exec` 传 `--dangerously-bypass-hook-trust` 可在本次调用绕过信任检查
+  - **PreToolUse 契约**：stdin JSON 实测含 `hook_event_name`、`tool_name`（shell 工具归一化为 `"Bash"`）、`tool_input.command`（命令文本）、`cwd`、`session_id`、`turn_id`、`model`、`permission_mode` 等；hook 以 `exit 2` + stderr 阻断工具调用，stderr 作为 feedback 回传模型（工具输出形如 `Command blocked by PreToolUse hook: <stderr>`）；`exit 0` 放行
+  - **占位符与 Windows 执行**：`${CLAUDE_PLUGIN_ROOT}` 在命令字符串中展开为插件缓存根，并作为同名环境变量注入；Windows 上 Codex hook 子进程 PATH **没有 `bash`**，直接写 `bash ...` 会以退出码 1 失败并放行，须通过 handler 的 `commandWindows` 用 PowerShell 包装器定位 Git for Windows 的 `bash.exe`（本仓为 `hooks/run-bash-hook.ps1`）；`timeout`（秒）被解析为 `timeoutSec`
+  - **已实测事件**：`SessionStart`（matcher `""` 与无 matcher 均生效）、`UserPromptSubmit`、`PreModelRequest`、`PreToolUse` 可加载并执行
 - **已验证限制**：
-  - 插件 `agents` 声明在 `multi_agent_v2` 开关下均未进入渲染提示
-  - `.mcp.json` 的 `${VAR}` 不展开
-  - `plugin_hooks` 为 removed，Claude 侧插件 Hook 不会在 Codex 生效
-- **本仓使用位置**：`.githooks/codex_smoke.py`（CI 专用的零凭据冒烟）、`.github/workflows/ci.yml` 的 `plugin-validate` job。Claude-only 组件登记在 `.githooks/codex_component_exclusions.json`。
-- **备注**：以上行为均为 0.172.0 的实测结论，升级版本后需重跑冒烟再沿用。
+  - 插件 agent 在 0.172.0 未进入渲染提示（0.179.0 未重验）；本仓 Codex 侧仍以 `dotnet-diagnose-triage` skill 为入口
+  - `.mcp.json` 的 `${VAR}` 不展开（0.172.0 结论，0.179.0 未重验）；Codex 侧仍用 `.codex-mcp.json` + `env_vars`
+  - 0.179.0 插件 hook 事件表：`PreModelRequest`、`PostModelRequest`、`PreToolUse`、`PermissionRequest`、`PostToolUse`、`PreCompact`、`PostCompact`、`SessionStart`、`SessionEnd`、`UserPromptSubmit`、`SubagentStart`、`SubagentStop`、`Stop`、`Interrupt`；Claude 的 `Notification` 不在其中，写了会被**静默忽略**（不报错）
+  - `codex features list` 仍显示 `hooks stable true`、`plugin_hooks removed false`，后者是残留开关，不能据此判断插件级 hooks 不可用
+- **本仓使用位置**：`.githooks/codex_smoke.py`（CI 专用的零凭据冒烟，含 `hooks/list` 断言）、`.github/workflows/ci.yml` 的 `plugin-validate` job、各插件 `.codex-plugin/plugin.json` 与 `hooks/codex-hooks.json`。Claude-only 组件登记在 `.githooks/codex_component_exclusions.json`。
+- **备注**：以上行为均为 0.179.0 的实测结论，升级版本后需重跑冒烟再沿用。

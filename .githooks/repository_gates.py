@@ -32,15 +32,18 @@ GATES: tuple[Gate, ...] = (
     # 版本真源是「两份构成的一对」。不一致时不要拿一边覆盖另一边——错的可能恰好是
     # 「另一份」（该升 Minor 却升了 Patch），覆盖会把正确的一边也改错。
     # 正确处置：按 AGENTS.md 版本管理规则判断本次改动该升什么号，两份都写成该值。
-    # 同一脚本还承担检查项 9：Codex manifest 声明的组件须与 Claude 侧真实组件一致，
-    # Claude-only 组件登记在 .githooks/codex_component_exclusions.json（计数口径见本文件 docstring）。
+    # 同一脚本还承担检查项 9：Codex manifest 声明的组件（含 hooks 文件与内联 hooks）
+    # 须与 Claude 侧真实组件一致，Claude-only 组件登记在
+    # .githooks/codex_component_exclusions.json（计数口径见本文件 docstring）。
     Gate("plugin-versions", ".githooks/check_plugin_versions.py", (".",)),
 
-    # --- 检查项 2：hook 配置与 Claude Code 契约相符 ---
-    # 只查机械可判定项：async 与展示类输出的错配、handler 类型与事件不符、
+    # --- 检查项 2：hook 配置与 Claude Code / Codex 契约相符 ---
+    # Claude 侧只查机械可判定项：async 与展示类输出的错配、handler 类型与事件不符、
     # 非工具事件上的 if、永不匹配的 mcp__ matcher、拼错的事件名、PowerShell 裸占位符。
+    # Codex 侧查 0.179.0 事件名、handler 结构、${CLAUDE_PLUGIN_ROOT} 引用路径存在且不越界。
     # 这些错误全都不报错也不中断，只是静默失效——正是需要借提交关口拦的形态。
-    # 完整判据见 knowledge-base/claude-code-hooks/。
+    # Claude 判据见 knowledge-base/claude-code-hooks/，Codex 判据见
+    # knowledge-base/tools/reference/codex-cli.md 与 .claude/rules/hook-conventions.md。
     Gate("hook-configs", ".githooks/check_hook_configs.py", (".",)),
 
     # --- 检查项 3：marketplace 外部引用条目的结构合规 ---

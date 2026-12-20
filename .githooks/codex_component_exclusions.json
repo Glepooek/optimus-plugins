@@ -8,39 +8,18 @@
       "reason": "Codex CLI 0.172.0 未注册插件 agent（含 multi_agent_v2），见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.2"
     },
     {
-      "plugin": "optimus-frontend",
-      "kind": "hook",
-      "id": "PreToolUse",
-      "path": "hooks/hooks.json",
-      "reason": "Codex CLI 0.172.0 的 plugin_hooks 已 removed，Codex 不加载插件 Hook，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.3"
-    },
-    {
-      "plugin": "optimus-backend",
-      "kind": "hook",
-      "id": "PreToolUse",
-      "path": "hooks/hooks.json",
-      "reason": "Codex CLI 0.172.0 的 plugin_hooks 已 removed，Codex 不加载插件 Hook，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.3"
-    },
-    {
       "plugin": "optimus-devops",
       "kind": "hook",
       "id": "SessionStart",
       "path": "hooks/hooks.json",
-      "reason": "Codex CLI 0.172.0 的 plugin_hooks 已 removed，Codex 不加载插件 Hook，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.3"
-    },
-    {
-      "plugin": "optimus-devops",
-      "kind": "hook",
-      "id": "PreToolUse",
-      "path": "hooks/hooks.json",
-      "reason": "Codex CLI 0.172.0 的 plugin_hooks 已 removed，Codex 不加载插件 Hook，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.3"
+      "reason": "Codex 0.179.0 支持插件 hooks，但该 SessionStart 是 Claude Code 技巧轮播（tips 来自 Claude Code changelog、状态写 ~/.claude），不向 Codex 分发；见 .claude/rules/hook-conventions.md"
     },
     {
       "plugin": "optimus-devops",
       "kind": "hook",
       "id": "Notification",
       "path": "hooks/hooks.json",
-      "reason": "Codex CLI 0.172.0 的 plugin_hooks 已 removed，Codex 不加载插件 Hook，见 docs/superpowers/specs/2026-11-28-codex-compatibility-hardening-design.md §4.3"
+      "reason": "Codex 0.179.0 的插件 hook 事件集没有 Notification（只有 PermissionRequest），该 Windows toast 脚本按 Claude 权限提示语义编写，不向 Codex 分发；见 .claude/rules/hook-conventions.md"
     }
   ]
 }

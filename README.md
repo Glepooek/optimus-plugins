@@ -15,7 +15,7 @@
 | [optimus-qa](plugins/optimus-qa) | 测试 QA：用例设计与报告、JMeter 与 UI 自动化、设计稿一致性校验、飞书项目同步 |
 | [optimus-prd](plugins/optimus-prd) | PRD 全流程：需求文档创建、优化与审查 |
 | [optimus-office](plugins/optimus-office) | 文档处理：Word/Excel/PPT/PDF 生成，网页与本地文件转 Markdown |
-| [optimus-devops](plugins/optimus-devops) | DevOps：Jenkins 构建、项目分析、周报转写、skill 链接同步；内置 SessionStart（技巧轮播）+ Notification hooks |
+| [optimus-devops](plugins/optimus-devops) | DevOps：Jenkins 构建、项目分析、周报转写、skill 链接同步；内置 PreToolUse（提交信息门禁）+ SessionStart（技巧轮播）+ Notification hooks |
 | [optimus-media](plugins/optimus-media) | 音视频处理：分析、转码压缩、裁剪缩放、在线下载与播放预览 |
 | [optimus-decision](plugins/optimus-decision) | 工程决策支持：数据结构、算法策略与复杂度分析 |
 | [optimus-session](plugins/optimus-session) | 跨会话交接：保存进度、决策与恢复上下文 |
@@ -24,9 +24,9 @@
 
 | 插件 | Codex 差异 |
 |---|---|
-| optimus-frontend | 三个 MCP 均随 Codex 插件分发但**默认禁用**，需在 `config.toml` 按 server 启用；PreToolUse Hook 仅 Claude Code 可用 |
-| optimus-backend | Claude Hook 不随 Codex 插件生效 |
-| optimus-devops | `dotnet-diagnose` agent 在 Codex CLI 0.172.0 下未注册，Codex 用户直接使用 `dotnet-diagnose-triage`；Claude Hook 不随 Codex 插件生效 |
+| optimus-frontend | 三个 MCP 均随 Codex 插件分发但**默认禁用**，需在 `config.toml` 按 server 启用；PreToolUse 提交门禁 Hook 在 Claude Code 与 Codex 0.179.0+ 均可用（Codex 侧配置在 `hooks/codex-hooks.json`，安装后需在 `/hooks` 信任） |
+| optimus-backend | PreToolUse 提交门禁 Hook 在 Claude Code 与 Codex 0.179.0+ 均可用（Codex 侧配置在 `hooks/codex-hooks.json`，安装后需在 `/hooks` 信任） |
+| optimus-devops | `dotnet-diagnose` agent 在 Codex 侧未注册，Codex 用户直接使用 `dotnet-diagnose-triage`；PreToolUse 提交信息门禁 Hook 在 Claude Code 与 Codex 0.179.0+ 均可用（安装后需在 `/hooks` 信任）；SessionStart 技巧轮播与 Notification 权限通知仅 Claude Code |
 
 Claude marketplace 另有 3 个外部引用条目，Codex marketplace 只含 9 个本仓自建插件。Claude-only 组件的唯一登记处是 `.githooks/codex_component_exclusions.json`。
 
@@ -118,6 +118,8 @@ codex plugin marketplace upgrade
 ```
 
 注意：`upgrade` 只对 Git 市场生效（远程添加的）；「方式 2」本地路径添加的市场没有可刷新的快照，无需 upgrade。
+
+含 hooks 的插件（`optimus-backend`、`optimus-frontend`、`optimus-devops`）需要 **Codex CLI 0.179.0+**。安装后插件 hooks 默认为 `untrusted`，须在 Codex 会话内执行 `/hooks` 审核并信任，PreToolUse 提交门禁才会生效；非交互自动化仅在已自行审核时可用 `--dangerously-bypass-hook-trust`。
 
 Codex 中可用自然语言触发，或以 `@plugin:skill` 明确调用：
 

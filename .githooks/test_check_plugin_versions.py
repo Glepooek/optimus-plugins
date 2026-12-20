@@ -274,12 +274,94 @@ class TestCodexContract(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("越界", problems[0])
 
-    def test_codex_hooks_key_rejected(self):
-        make_codex_plugin(self.root, "p", codex_extra={"hooks": "./hooks/hooks.json"})
+    def write_codex_hooks(self, plugin_dir, events):
+        path = plugin_dir / "hooks" / "codex-hooks.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"hooks": {
+            e: [{"matcher": "Bash", "hooks": [
+                {"type": "command", "command": "echo ok"}]}] for e in events
+        }}
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8")
+
+    def test_codex_hooks_file_declared_passes(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", hooks=["PreToolUse"],
+            codex_extra={"hooks": "./hooks/codex-hooks.json"})
+        self.write_codex_hooks(plugin_dir, ["PreToolUse"])
+        write_marketplace(self.root, ["p"])
+        self.assertEqual(check_codex_contract(self.root), [])
+
+    def test_codex_hooks_inline_object_passes(self):
+        inline = {"hooks": {"PreToolUse": [{"hooks": [
+            {"type": "command", "command": "echo ok"}]}]}}
+        make_codex_plugin(self.root, "p", hooks=["PreToolUse"],
+                          codex_extra={"hooks": inline})
+        write_marketplace(self.root, ["p"])
+        self.assertEqual(check_codex_contract(self.root), [])
+
+    def test_codex_hooks_file_missing(self):
+        make_codex_plugin(self.root, "p", hooks=["PreToolUse"],
+                          codex_extra={"hooks": "./hooks/codex-hooks.json"})
         write_marketplace(self.root, ["p"])
         problems = check_codex_contract(self.root)
-        self.assertEqual(len(problems), 1)
-        self.assertIn("plugin_hooks", problems[0])
+        self.assertTrue(any("codex-hooks.json" in p for p in problems), problems)
+
+    def test_codex_hooks_path_escapes_plugin(self):
+        make_codex_plugin(self.root, "p", hooks=["PreToolUse"],
+                          codex_extra={"hooks": "../x.json"})
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertTrue(any("越界" in p for p in problems), problems)
+
+    def test_codex_hooks_malformed_json(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", hooks=["PreToolUse"],
+            codex_extra={"hooks": "./hooks/codex-hooks.json"})
+        (plugin_dir / "hooks").mkdir(exist_ok=True)
+        (plugin_dir / "hooks" / "codex-hooks.json").write_text("{", encoding="utf-8")
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertTrue(any("无法解析 JSON" in p for p in problems), problems)
+
+    def test_codex_hooks_missing_top_level_object(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", hooks=["PreToolUse"],
+            codex_extra={"hooks": "./hooks/codex-hooks.json"})
+        (plugin_dir / "hooks").mkdir(exist_ok=True)
+        (plugin_dir / "hooks" / "codex-hooks.json").write_text(
+            json.dumps({"other": 1}), encoding="utf-8")
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertTrue(any("缺顶层 hooks 对象" in p for p in problems), problems)
+
+    def test_codex_hook_declared_conflicts_with_exclusion(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", hooks=["PreToolUse"],
+            codex_extra={"hooks": "./hooks/codex-hooks.json"})
+        self.write_codex_hooks(plugin_dir, ["PreToolUse"])
+        write_marketplace(self.root, ["p"])
+        write_exclusions(self.root, [
+            exclusion("p", "hook", "PreToolUse", "hooks/hooks.json")])
+        problems = check_codex_contract(self.root)
+        self.assertTrue(any("冲突" in p for p in problems), problems)
+
+    def test_partial_codex_hook_coverage_leaves_other_event_excluded(self):
+        plugin_dir = make_codex_plugin(
+            self.root, "p", hooks=["PreToolUse", "SessionStart"],
+            codex_extra={"hooks": "./hooks/codex-hooks.json"})
+        self.write_codex_hooks(plugin_dir, ["PreToolUse"])
+        write_marketplace(self.root, ["p"])
+        write_exclusions(self.root, [
+            exclusion("p", "hook", "SessionStart", "hooks/hooks.json")])
+        self.assertEqual(check_codex_contract(self.root), [])
+
+    def test_unreferenced_codex_hooks_convention_file_reported(self):
+        plugin_dir = make_codex_plugin(self.root, "p")
+        self.write_codex_hooks(plugin_dir, ["PreToolUse"])
+        write_marketplace(self.root, ["p"])
+        problems = check_codex_contract(self.root)
+        self.assertTrue(any("codex-hooks.json" in p for p in problems), problems)
 
     def test_mcp_server_uncovered(self):
         plugin_dir = make_codex_plugin(
