@@ -91,7 +91,7 @@ git config core.hooksPath .githooks
 
 ### `check_doc_refs.py`：第 11 项，判据是「文档里的 plugins/ 路径还解析得到吗」
 
-第 11 项由 `check_doc_refs.py` 实现，扫 `README.md`、`AGENTS.md`、`.githooks/README.md`、`.claude/rules/**/*.md`、`.claude/skills/**/*.md`、`knowledge-base/**/*.md`（排除 `CHANGELOG.md`、`known-issues*.md`），检查其中显式的 `plugins/<slug>...` 路径是否真实存在。
+第 11 项由 `check_doc_refs.py` 实现，扫 `README.md`、`AGENTS.md`、`.githooks/README.md`、`.claude/rules/**/*.md`、`.claude/skills/**/*.md`、`.kiro/steering/**/*.md`、`knowledge-base/**/*.md`（排除 `CHANGELOG.md`、`known-issues*.md`），检查其中显式的 `plugins/<slug>...` 路径是否真实存在。
 
 **只认显式路径，宁可漏报不误报**：含占位符或通配（`<>{}*[]`、`..`）的 token 跳过；`plugins/` 前一个字符是 `/` 的不算（`~/.claude/plugins/...`、`.agents/plugins/...` 是别的目录下的同名子路径）；`knowledge-base/claude-code-plugin-system/` 整领域排除——它描述外部 Claude Code 插件系统，正文里 `plugins/` 下的 `cache`、`my-plugin` 等是通用示例。`docs/` 是历史记录，不扫描。
 

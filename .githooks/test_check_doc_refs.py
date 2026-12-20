@@ -85,6 +85,10 @@ class TestDetectsMissingPaths(GateTestCase):
         self.f.write("README.md", "`plugins/ghost` 与 plugins/ghost 都缺失\n")
         self.assertOneProblem("plugins/ghost")
 
+    def test_kiro_steering_scanned(self):
+        self.f.write(".kiro/steering/plugins.md", "旧插件 `plugins/ghost`。\n")
+        self.assertOneProblem("plugins/ghost")
+
 
 class TestNoFalsePositive(GateTestCase):
     def test_globs_and_placeholders_skipped(self):
