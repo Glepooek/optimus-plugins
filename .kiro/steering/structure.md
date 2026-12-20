@@ -14,7 +14,7 @@ optimus-plugins/
 │   └── skills/              # Kiro Skills（符号链接）
 ├── plugins/                 # ⭐ 8 个领域插件（核心内容）
 ├── docs/                    # 参考文档（Claude 官方博客、C# 文档等）
-├── CLAUDE.md                # Claude Code 项目指导文档
+├── AGENTS.md                # Claude Code / Codex 共用项目指导文档（无 CLAUDE.md 时 Claude Code 直接读取）
 ├── README.md                # 仓库说明
 └── LICENSE                  # MIT License
 ```
