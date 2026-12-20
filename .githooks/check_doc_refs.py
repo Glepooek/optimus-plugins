@@ -3,8 +3,8 @@
 
 ## 为什么需要这个检查
 
-`docs/` 之外的项目文档（`README.md`、`AGENTS.md`、`.claude/rules/`、`.claude/skills/`、
-`knowledge-base/`、`.githooks/README.md`）会引用插件目录与其中文件。插件或文件被删除、
+`docs/` 之外的项目文档（`README.md`、`AGENTS.md`、`.githooks/README.md`、`.claude/rules/`、
+`.claude/skills/`、`.kiro/steering/`、`knowledge-base/`）会引用插件目录与其中文件。插件或文件被删除、
 改名后，正文里的路径不会报错——读者与后续 agent 会按图索骥找不到东西。
 `check_refs.py` 只校验 knowledge-base 的 `file#anchor` 引用，`check_plugin_self_contained.py`
 只校验插件内的越界引用，都不覆盖这种「仓库文档指向不存在的插件路径」形态。
@@ -33,6 +33,7 @@ DOC_PATTERNS = (
     ".githooks/README.md",
     ".claude/rules/**/*.md",
     ".claude/skills/**/*.md",
+    ".kiro/steering/**/*.md",
     "knowledge-base/**/*.md",
 )
 
