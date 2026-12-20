@@ -14,4 +14,4 @@
   - 从源码构建：需要 Go v1.23+ 和 Python 3，`git clone` 后 `make install`
   - 配置与登录：`lark-cli config init` → `lark-cli auth login --recommend`
 - **更新方式**：重新执行 `npx @larksuite/cli@latest install`（README 未单独给出更新命令，安装命令本身用的是 `@latest` tag，重新执行即会覆盖为最新版本）
-- **备注**：⚠️ 官方 README 专设"Security & Risk Warnings"章节明确提示：该工具可被 AI Agent 调用以自动化操作 Lark/Feishu 开放平台，存在模型幻觉、不可预测执行、prompt injection 等固有风险；授权后 Agent 将以用户身份在授权范围内操作，可能导致敏感数据泄露或未授权操作，官方建议不要主动放宽默认安全设置。与本仓库 `optimus-feishu-plugin`（飞书文档读写、上传、自动化）属相关领域，是潜在的补充/替代方案，尚未集成。MIT 许可，GitHub 15.5k star，最新版本 v1.0.68（2026-07-09）。
+- **备注**：⚠️ 官方 README 专设"Security & Risk Warnings"章节明确提示：该工具可被 AI Agent 调用以自动化操作 Lark/Feishu 开放平台，存在模型幻觉、不可预测执行、prompt injection 等固有风险；授权后 Agent 将以用户身份在授权范围内操作，可能导致敏感数据泄露或未授权操作，官方建议不要主动放宽默认安全设置。与本仓库 `optimus-qa` 的飞书项目 skills（`optimus-qa-feishu-project-sync`、`optimus-qa-feishu-project-xmind`）属相关领域，是潜在的补充/替代方案，尚未集成。MIT 许可，GitHub 15.5k star，最新版本 v1.0.68（2026-07-09）。
