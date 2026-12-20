@@ -1,3 +1,8 @@
+## [1.1.2] - 2026-12-20
+
+### Changed
+- `reference/codex-cli.md` 更新至 0.179.0：记录插件级 hooks 加载与 `/hooks` 信任流程、PreToolUse 输入/阻断契约、Windows `commandWindows` 包装，以及 `Notification` 被静默忽略等限制；索引摘要同步更新
+
 ## [1.1.1] - 2026-12-20
 
 ### Changed

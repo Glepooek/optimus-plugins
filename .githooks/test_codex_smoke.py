@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+from collections import Counter
 import os
 import subprocess
 import pathlib
@@ -13,7 +14,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import codex_smoke  # noqa: E402
 from codex_smoke import (  # noqa: E402
+    expected_codex_hooks,
     expected_skill_ids,
+    hooks_problems,
     local_plugin_names,
     mcp_problems,
     missing_skill_ids,
@@ -58,13 +61,51 @@ class TestCodexSmoke(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         self.assertEqual(len(local_plugin_names(root)), 9)
 
+    def test_expected_codex_hooks_real_repo(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        expected, problems = expected_codex_hooks(root)
+        self.assertEqual(problems, [])
+        self.assertEqual(expected, Counter({
+            ("optimus-backend@optimus-plugins", "preToolUse"): 1,
+            ("optimus-frontend@optimus-plugins", "preToolUse"): 1,
+            ("optimus-devops@optimus-plugins", "preToolUse"): 1,
+        }))
+
+    def test_hooks_problems_detects_missing_extra_and_warnings(self):
+        expected = Counter({("p@m", "preToolUse"): 1})
+        good = json.dumps({"data": [{"warnings": [], "hooks": [
+            {"source": "plugin", "pluginId": "p@m", "eventName": "preToolUse"}]}]})
+        self.assertEqual(hooks_problems(good, expected), [])
+        missing = json.dumps({"data": [{"warnings": [], "hooks": []}]})
+        self.assertTrue(any("缺少 Codex hook" in p for p in hooks_problems(missing, expected)))
+        extra = json.dumps({"data": [{"warnings": [], "hooks": [
+            {"source": "plugin", "pluginId": "p@m", "eventName": "preToolUse"},
+            {"source": "plugin", "pluginId": "p@m", "eventName": "stop"}]}]})
+        self.assertTrue(any("出现未声明的 Codex hook" in p for p in hooks_problems(extra, expected)))
+        warned = json.dumps({"data": [{"warnings": ["bad hook"], "hooks": [
+            {"source": "plugin", "pluginId": "p@m", "eventName": "preToolUse"}]}]})
+        self.assertTrue(any("hooks/list 警告" in p for p in hooks_problems(warned, expected)))
+        self.assertTrue(any("无法解析" in p for p in hooks_problems("not json", expected)))
+
 
 class TestMainMalformedOutput(unittest.TestCase):
-    def _run_main(self, fake):
+    def _valid_hooks_cp(self, root):
+        expected, _ = expected_codex_hooks(root)
+        hooks = [
+            {"source": "plugin", "pluginId": pid, "eventName": event, "enabled": True}
+            for (pid, event), count in expected.items() for _ in range(count)
+        ]
+        return subprocess.CompletedProcess(
+            [], 0, json.dumps({"data": [{"cwd": str(root), "hooks": hooks,
+                                         "warnings": [], "errors": []}]}), "")
+
+    def _run_main(self, fake, hooks_cp=None):
         root = pathlib.Path(__file__).resolve().parent.parent
         env = {"CODEX_HOME": tempfile.mkdtemp()}
         out = io.StringIO()
-        with unittest.mock.patch.dict(os.environ, env),                 unittest.mock.patch.object(codex_smoke.shutil, "which", return_value="codex"),                 unittest.mock.patch.object(codex_smoke, "_run", side_effect=fake),                 contextlib.redirect_stdout(out):
+        if hooks_cp is None:
+            hooks_cp = self._valid_hooks_cp(root)
+        with unittest.mock.patch.dict(os.environ, env),                 unittest.mock.patch.object(codex_smoke.shutil, "which", return_value="codex"),                 unittest.mock.patch.object(codex_smoke, "_run", side_effect=fake),                 unittest.mock.patch.object(codex_smoke, "_appserver_hooks_list", return_value=hooks_cp),                 contextlib.redirect_stdout(out):
             rc = codex_smoke.main(["codex_smoke.py", str(root)])
         return rc, out.getvalue()
 
@@ -120,6 +161,33 @@ class TestMainMalformedOutput(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("[plugin-install] plugin list 输出无法解析", out)
         self.assertIn("[mcp-enumeration]", out)
+
+
+    def test_missing_codex_hook_categorized(self):
+        def fake(codex, *args):
+            if args[:2] == ("plugin", "list"):
+                return self._cp(json.dumps({"installed": []}))
+            if args[:2] == ("mcp", "list"):
+                return self._cp("[]")
+            return self._cp("{}")
+        empty_hooks = subprocess.CompletedProcess(
+            [], 0, json.dumps({"data": [{"warnings": [], "hooks": []}]}), "")
+        rc, out = self._run_main(fake, hooks_cp=empty_hooks)
+        self.assertEqual(rc, 1)
+        self.assertIn("[hook-enumeration]", out)
+        self.assertIn("缺少 Codex hook", out)
+
+    def test_hooks_list_failure_categorized(self):
+        def fake(codex, *args):
+            if args[:2] == ("plugin", "list"):
+                return self._cp(json.dumps({"installed": []}))
+            if args[:2] == ("mcp", "list"):
+                return self._cp("[]")
+            return self._cp("{}")
+        failed = subprocess.CompletedProcess([], 124, "", "hooks/list 超时")
+        rc, out = self._run_main(fake, hooks_cp=failed)
+        self.assertEqual(rc, 1)
+        self.assertIn("[hook-enumeration] hooks/list 失败", out)
 
 
 class TestRunFailureCategorization(unittest.TestCase):

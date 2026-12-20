@@ -16,15 +16,15 @@
 |---|---|---|
 | 安装入口 | `/plugin marketplace add` 或手动 clone 到 `~/.claude/plugins/marketplace/` | `codex plugin marketplace add <repo>` → `codex plugin add <plugin>@optimus-plugins`，读取 `.agents/plugins/marketplace.json` |
 | 提交流程 | 强制 `/commit-cc-plugin` skill | 标准 git + Conventional Commits，禁止 `--no-verify`；`.githooks/pre-commit` 的一致性门禁两侧同等生效 |
-| Hooks | SessionStart（技巧轮播）、Notification（权限通知）生效 | Claude Hook 不随 Codex 插件生效；Codex CLI 0.172.0 的 plugin_hooks 已 removed，用户级 hooks 特性不等于插件级分发面 |
-| 插件组件 | `.claude-plugin/plugin.json` 声明 `agents`，`.mcp.json` 自动加载 | `.codex-plugin/plugin.json` 显式声明 `mcpServers`（frontend 用 `.codex-mcp.json`）；Claude-only 组件登记在 `.githooks/codex_component_exclusions.json` |
+| Hooks | SessionStart（技巧轮播）、Notification（权限通知）、PreToolUse（提交门禁）生效 | Codex 0.179.0 支持插件级 hooks（`.codex-plugin/plugin.json` 的 `hooks` 字段，安装后需 `/hooks` 信任）；本仓 Codex 侧仅分发已验证的 PreToolUse 提交门禁（`hooks/codex-hooks.json`，Windows 经 `hooks/run-bash-hook.ps1` 调 Git Bash）；Claude 的 SessionStart/Notification 仍为 Claude-only 并登记排除表 |
+| 插件组件 | `.claude-plugin/plugin.json` 声明 `agents`，`.mcp.json` 自动加载 | `.codex-plugin/plugin.json` 显式声明 `mcpServers`（frontend 用 `.codex-mcp.json`）与 `hooks`（提交门禁用 `./hooks/codex-hooks.json`）；Claude-only 组件登记在 `.githooks/codex_component_exclusions.json` |
 | 维护型 skill 镜像目录 | `.kiro/skills/<name>` | `.agents/skills/<name>` |
 | 插件标识文件 | `.claude-plugin/marketplace.json`（含全部插件） | 额外的 `.agents/plugins/marketplace.json` + 每插件 `.codex-plugin/plugin.json` |
 
 ### 重要约束
 
 - **SKILL.md 是唯一真源**：只改 `plugins/*/skills/*/SKILL.md`，不为 Codex 维护副本或改 frontmatter——两 harness 读的是同一份文件
-- **MCP/agent 按 harness 实际能力分别声明**：只有路径校验（第 9 项）与使用侧冒烟（CI 的 codex_smoke.py）都通过的组件才可写进 Codex manifest；其余登记进排除表并写明理由。展示文案必须与该 harness 实际分发的组件一致。
+- **MCP/agent/hook 按 harness 实际能力分别声明**：只有路径校验（第 9 项）与使用侧冒烟（CI 的 codex_smoke.py，含 app-server `hooks/list`）都通过的组件才可写进 Codex manifest；其余登记进排除表并写明理由。展示文案必须与该 harness 实际分发的组件一致。
 - **跨插件无重复 skills**：新功能前先确认无跨插件重叠
 - **Skills 可相互引用**：子 skill 用相对路径，跨插件用绝对命名空间
 - **复合 skills 很少见**：仅在 3 个以上阶段且每阶段 >200 行时使用
@@ -72,9 +72,9 @@
 | `.claude/rules/agent-conventions.md` | agent 选型判据、`agents/` 目录硬约束、四字段 frontmatter、配套文档与独立版本化 | `plugins/*/agents/*.md`、`plugins/*/agents/**/*.md` |
 | `.claude/rules/hook-conventions.md` | hook 规范依据映射、机械自检、双 harness 定位、已登记配置清单 | `plugins/*/hooks/**` |
 
-**两处规范依据，禁止凭记忆或类比推导**：hook 的行为语义（事件选型、exit code、`async`、静默失效排查）以 `knowledge-base/claude-code-hooks/` 为准；插件与 marketplace 本身的字段语义、目录约束、七种插件源、版本解析与缓存以 `knowledge-base/claude-code-plugin-system/` 为准。本文件的「版本管理规则」是后者之上的**本仓落地约定**（如「条目内永不写 `version`」），两者是约定与判据的分层关系——改动约定前先读判据；可机械判定的部分已接进 `.githooks/check_external_entries.py`。
+**两处规范依据，禁止凭记忆或类比推导**：Claude hook 的行为语义（事件选型、exit code、`async`、静默失效排查）以 `knowledge-base/claude-code-hooks/` 为准，Codex 插件 hook 的实测边界以 `knowledge-base/tools/reference/codex-cli.md` 为准；插件与 marketplace 本身的字段语义、目录约束、七种插件源、版本解析与缓存以 `knowledge-base/claude-code-plugin-system/` 为准。本文件的「版本管理规则」是后者之上的**本仓落地约定**（如「条目内永不写 `version`」），两者是约定与判据的分层关系——改动约定前先读判据；可机械判定的部分已接进 `.githooks/check_external_entries.py`。
 
-前三份规范**同时约束两个 harness**——frontmatter 是 Codex 也会原样读取缓存的内容，不存在「仅 Claude 遵守」的特例。第四份不同：**Claude 侧 hook 在 Codex 中不生效**，但其中的版本升级、门禁落位（仓库级门禁必须放 `.githooks/`）两条约定对两侧编辑者同等有效。
+前三份规范**同时约束两个 harness**——frontmatter 是 Codex 也会原样读取缓存的内容，不存在「仅 Claude 遵守」的特例。第四份覆盖两侧 hook，但**Claude 的 `hooks/hooks.json` 不会被 Codex 读取**：Codex 走 `.codex-plugin/plugin.json` 的 `hooks` 字段与 `hooks/codex-hooks.json`（已验证事件才分发）；其中的版本升级、门禁落位（仓库级门禁必须放 `.githooks/`）两条约定对两侧编辑者同等有效。
 
 ---
 
@@ -190,7 +190,7 @@ Minor/Major 升级前必须用 `darwin-skill` 给改动的 skill 评分：新分
 
 **新增 skill 必须带 eval case**：`plugins/<plugin>/skills/<skill>/evals/<case>/` 下需有 `prompt.md`（或 `case.yaml`），由 `new-skill-eval-case` job 强制，**存量不回溯**。**活体样本是 `plugins/optimus-frontend/skills/wpf-code-review/evals/` 的 6 个 case**（`01-listbox-virtualization` 等），照它写即可；规范条款见 `knowledge-base/skill-authoring/rules/03-skill-evaluation.md` § 1。⚠️ 门禁只查 case **存在**，不查内容有没有意义——质量属人工评审。⚠️ 那 6 条的判据是付费 `llm` grader，而 `skill-eval.yml` 缺 `ANTHROPIC_API_KEY`，因此**形态合规但在 CI 里一次都跑不了**——别把它当作「eval 已在 CI 里生效」的证据。
 
-**pre-commit 具体拦什么**（十一项，与 skill 分工明确）：每插件两份 `plugin.json` 版本同值、`plugins/*/hooks/hooks.json` 与 Claude Code 契约相符、marketplace 外部引用条目锁 40 位 `sha` 且不写 `version`、台账「已接入」表与条目 sha 一致、`.kiro`/`.agents` 符号链接镜像完整且以 `120000` 模式入库、`evals/` 每个 case 目录都带 marker、**插件不引用插件目录以外的路径**（安装后解析不到，skill 静默退化）、**Codex manifest 的组件声明与真实组件一致**（含 `.githooks/codex_component_exclusions.json` 排除表：漏登记报「未声明」，登记了却已不存在报「陈旧排除项」）、**发布 skill 不写死 harness 专属路径、frontmatter 只用六个允许键、正文不绑定 `AskUserQuestion`**（详见 `.claude/rules/skill-conventions.md` 的「跨 harness 可移植性」节）、**活跃文档引用的 `plugins/` 路径真实存在**（指到已删除或改名的插件/文件时不会报错，读者与 agent 会按图索骥落空）。**新克隆的仓库需执行一次 `git config core.hooksPath .githooks`**（该配置是本机的，不随仓库分发）。
+**pre-commit 具体拦什么**（十一项，与 skill 分工明确）：每插件两份 `plugin.json` 版本同值、`plugins/*/hooks/hooks.json` 与 Claude Code 契约相符、`plugins/*/hooks/codex-hooks.json` 与 Codex 0.179.0 hook 契约相符（事件名、handler 结构、`${CLAUDE_PLUGIN_ROOT}` 引用路径）、marketplace 外部引用条目锁 40 位 `sha` 且不写 `version`、台账「已接入」表与条目 sha 一致、`.kiro`/`.agents` 符号链接镜像完整且以 `120000` 模式入库、`evals/` 每个 case 目录都带 marker、**插件不引用插件目录以外的路径**（安装后解析不到，skill 静默退化）、**Codex manifest 的组件声明与真实组件一致**（含 `.githooks/codex_component_exclusions.json` 排除表：漏登记报「未声明」，登记了却已不存在报「陈旧排除项」）、**发布 skill 不写死 harness 专属路径、frontmatter 只用六个允许键、正文不绑定 `AskUserQuestion`**（详见 `.claude/rules/skill-conventions.md` 的「跨 harness 可移植性」节）、**活跃文档引用的 `plugins/` 路径真实存在**（指到已删除或改名的插件/文件时不会报错，读者与 agent 会按图索骥落空）。**新克隆的仓库需执行一次 `git config core.hooksPath .githooks`**（该配置是本机的，不随仓库分发）。
 
 ---
 
@@ -223,7 +223,7 @@ python .claude/skills/knowledge-base-maintain/scripts/check_refs.py
 python .claude/skills/sync-cc-tips/scripts/validate_tips.py
 ```
 
-Codex 冒烟本地可跑 `CODEX_HOME=<临时目录> python .githooks/codex_smoke.py .`（需已装 Codex CLI 0.172.0），它不属于门禁。
+Codex 冒烟本地可跑 `CODEX_HOME=<临时目录> python .githooks/codex_smoke.py .`（需已装 Codex CLI 0.179.0；含 app-server `hooks/list` 断言），它不属于门禁。
 
 ---
 

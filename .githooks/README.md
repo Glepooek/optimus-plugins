@@ -19,14 +19,14 @@ git config core.hooksPath .githooks
 | # | 检查 | 失效后果 |
 |---|---|---|
 | 1 | 每插件两份 `plugin.json` 的 `version` 同值 | 两个 harness 读到不同版本号 |
-| 2 | hook 配置与 Claude Code 契约相符 | hook 静默失效——不报错、不中断、无痕迹 |
+| 2 | hook 配置与 Claude Code / Codex 契约相符 | hook 静默失效——不报错、不中断、无痕迹 |
 | 3 | marketplace 条目合规与 `.claude-plugin/` 目录内容 | 条目写歪多数不报错，只是静默退回「跟随分支最新」、整条加载失败，或插件正常加载而组件全部不出现 |
 | 4 | `.claude/skills/` 每个 skill 在 `.kiro`/`.agents` 都有可解析的目录镜像 | Kiro 或 Codex 侧看不到该 skill；Windows 的 `core.symlinks=false` 会把符号链接检成普通文件 |
 | 5 | 镜像不指向已删除的 skill | 悬空链接 |
 | 6 | 镜像以 `120000` 模式入库 | `core.symlinks=false` 时会存成普通文件，克隆到别的机器就不是链接 |
 | 7 | `evals/` 下每个子目录都含 `case.yaml` 或 `prompt.md` | 缺 marker 的目录被 `claude plugin eval` 静默忽略——少跑一个 case，而总数只在 verbose 输出里 |
 | 8 | 插件内不引用插件目录以外的路径 | 安装后读不到被判据引用的文件，skill 静默退化为泛型知识审查 |
-| 9 | Codex manifest 组件声明与真实组件一致（含 Claude-only 排除表） | Codex 安装成功但组件缺失、越界或被误报为可用——codex plugin add 对此不报错 |
+| 9 | Codex manifest 组件声明（含 hooks 文件）与真实组件一致（含 Claude-only 排除表） | Codex 安装成功但组件缺失、越界或被误报为可用——codex plugin add 对此不报错 |
 | 10 | 发布 skill 不写死 harness 专属路径、不用非允许 frontmatter 键、正文不绑定 AskUserQuestion | Codex 侧 skill 找不到脚本、把缓存写进插件目录，或依赖被忽略的字段——都不报错 |
 | 11 | 活跃文档引用的 `plugins/<slug>` 路径真实存在 | 文档指到已删除或改名的插件/文件时不会报错，读者与后续 agent 按图索骥落空 |
 
@@ -46,9 +46,9 @@ git config core.hooksPath .githooks
 
 🔴 runner 输出中的 `[pre-commit] 未通过` 是与 `commit-cc-plugin` skill 的契约（它据此判断 commit 被门禁拦下），改措辞前先改那边。
 
-第 1、9 项由 `check_plugin_versions.py` 实现（39 个单元测试）。
+第 1、9 项由 `check_plugin_versions.py` 实现（52 个单元测试）。
 
-第 2 项由 `check_hook_configs.py` 实现（21 个单元测试），扫 `plugins/*/hooks/hooks.json` 与 `.claude/settings*.json`，查七项机械可判定的错配：`async` 与展示类输出的错配、`async`/`asyncRewake` 用在非 command handler、handler 类型与事件不符、非工具事件上的 `if`、不支持 matcher 的事件上写了 matcher、永不匹配的 `mcp__<server>` matcher、PowerShell 裸占位符，另加拼错的事件名。判据真源是 `knowledge-base/claude-code-hooks/`，每条报错都带对应索引条目 ID。脚本定位不到被引用的脚本文件时不报——宁可漏报也不误报。两类文件的 `hooks` 键要求不同：`hooks.json` 缺顶层 `hooks` 对象是错配；`settings*.json` 是通用设置文件（`enabledPlugins`、`permissions`、`env` 等），完全不配 `hooks` 属常态，只在该键存在而类型不对时才报。
+第 2 项由 `check_hook_configs.py` 实现（27 个单元测试），扫 Claude 侧 `plugins/*/hooks/hooks.json` 与 `.claude/settings*.json`，以及 Codex 侧 `plugins/*/hooks/codex-hooks.json`。Claude 侧查七项机械可判定的错配：`async` 与展示类输出的错配、`async`/`asyncRewake` 用在非 command handler、handler 类型与事件不符、非工具事件上的 `if`、不支持 matcher 的事件上写了 matcher、永不匹配的 `mcp__<server>` matcher、PowerShell 裸占位符，另加拼错的事件名；判据真源是 `knowledge-base/claude-code-hooks/`，每条报错都带对应索引条目 ID，定位不到被引用的脚本文件时不报——宁可漏报也不误报。Codex 侧查事件名是否在 0.179.0 事件表内（未识别事件会被静默忽略，含 Claude 的 `Notification`）、handler 结构、`timeout`/`async` 类型，以及 `command`/`commandWindows` 中 `${CLAUDE_PLUGIN_ROOT}` 引用路径存在且不越界；判据来自 0.179.0 实测与 `knowledge-base/tools/reference/codex-cli.md`。两类文件的 `hooks` 键要求不同：`hooks.json`/`codex-hooks.json` 缺顶层 `hooks` 对象是错配；`settings*.json` 是通用设置文件（`enabledPlugins`、`permissions`、`env` 等），完全不配 `hooks` 属常态，只在该键存在而类型不对时才报。
 
 第 3 项由 `check_external_entries.py` 实现（49 个单元测试），分两组判据。
 
@@ -124,15 +124,15 @@ python -m unittest discover -s .githooks -p "test_*.py"
 
 ### `codex_smoke.py`：CI 专用冒烟，不在 catalog 内，不计入门禁项数
 
-由 `ci.yml` 的 `plugin-validate` job 在安装固定版本 Codex CLI 后调用：隔离 `CODEX_HOME` 下装全部本地插件，断言插件已启用、全部 skill 在 `codex debug prompt-input` 中可见、期望的 MCP server（取自 `.codex-mcp.json`）均出现、排除表里的 Claude-only server 不出现。它要联网装 CLI，违反「门禁只读工作树」约定，所以**不进 `repository_gates.py`**，本地不属于十一项门禁；`CODEX_HOME` 未设置或指向 `~/.codex` 时拒绝运行。单测 `test_codex_smoke.py` 由 `run_unit_tests.py` 照常发现。
+由 `ci.yml` 的 `plugin-validate` job 在安装固定版本 Codex CLI（0.179.0）后调用：隔离 `CODEX_HOME` 下装全部本地插件，断言插件已启用、全部 skill 在 `codex debug prompt-input` 中可见、期望的 MCP server（取自 `.codex-mcp.json`）均出现、排除表里的 Claude-only server 不出现，并通过 `codex app-server` 的 `hooks/list` 断言 `.codex-plugin/plugin.json` 声明的插件 hooks 恰好被注册（`source: plugin`、事件数一致）。它要联网装 CLI，违反「门禁只读工作树」约定，所以**不进 `repository_gates.py`**，本地不属于十一项门禁；`CODEX_HOME` 未设置或指向 `~/.codex` 时拒绝运行。单测 `test_codex_smoke.py` 由 `run_unit_tests.py` 照常发现。
 
-本地复现（需已装 Codex CLI 0.172.0；Git Bash）：
+本地复现（需已装 Codex CLI 0.179.0；Git Bash）：
 
 ```bash
 CODEX_HOME="$(mktemp -d)/codex-home" python .githooks/codex_smoke.py .
 ```
 
-失败按 `[cli-install]` / `[plugin-install]` / `[skill-visibility]` / `[mcp-enumeration]` 分类打印。
+失败按 `[cli-install]` / `[plugin-install]` / `[skill-visibility]` / `[mcp-enumeration]` / `[hook-enumeration]` 分类打印。
 
 ## 与 CI 的关系
 

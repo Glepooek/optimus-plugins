@@ -258,10 +258,42 @@ def codex_declared(plugin_dir, manifest):
     prefix = f"[{plugin_dir.name}] Codex manifest"
     declared, problems = set(), []
 
-    if "hooks" in manifest:
-        problems.append(
-            f"{prefix} 声明了 hooks——Codex CLI 0.172.0 的 plugin_hooks 已 removed，"
-            f"Codex manifest 不得声明 hooks")
+    hooks_decl = manifest.get("hooks")
+    if hooks_decl is not None:
+        if isinstance(hooks_decl, str):
+            resolved, problem = _declared_path(
+                plugin_dir, hooks_decl, False, "hooks", prefix)
+            if problem:
+                problems.append(problem)
+            else:
+                data, err = _load(resolved)
+                if err:
+                    problems.append(f"{prefix} 声明的 hooks 文件 {hooks_decl} {err}")
+                elif not isinstance(data, dict) or not isinstance(data.get("hooks"), dict):
+                    problems.append(
+                        f"{prefix} 声明的 hooks 文件 {hooks_decl} 缺顶层 hooks 对象")
+                else:
+                    rel_path = _rel_posix(plugin_dir, resolved)
+                    for event in data["hooks"]:
+                        if not isinstance(event, str) or not event.strip():
+                            problems.append(
+                                f"{prefix} 声明的 hooks 文件 {hooks_decl} 含非法事件名 {event!r}")
+                            continue
+                        declared.add(("hook", event, rel_path))
+        elif isinstance(hooks_decl, dict):
+            inline_events = hooks_decl.get("hooks")
+            if not isinstance(inline_events, dict):
+                problems.append(f"{prefix} 的 hooks 内联对象缺顶层 hooks 对象")
+            else:
+                for event in inline_events:
+                    if not isinstance(event, str) or not event.strip():
+                        problems.append(f"{prefix} 的 hooks 内联对象含非法事件名 {event!r}")
+                        continue
+                    declared.add(("hook", event, ".codex-plugin/plugin.json"))
+        else:
+            problems.append(
+                f"{prefix} 的 hooks 声明必须是文件路径字符串或内联 hooks 对象，"
+                f"实际是 {type(hooks_decl).__name__}")
 
     if "skills" in manifest:
         _, problem = _declared_path(
@@ -430,6 +462,22 @@ def check_codex_contract(repo_root):
 
         declared, declared_problems = codex_declared(plugin_dir, manifest)
         problems.extend(declared_problems)
+
+        codex_hooks_convention = plugin_dir / "hooks" / "codex-hooks.json"
+        if codex_hooks_convention.exists():
+            declared_hooks = manifest.get("hooks")
+            if not isinstance(declared_hooks, str):
+                problems.append(
+                    f"[{plugin_dir.name}] 存在 hooks/codex-hooks.json，但 Codex manifest"
+                    f" 未用 hooks 字段指向它")
+            else:
+                resolved_hooks, _ = _declared_path(
+                    plugin_dir, declared_hooks, False, "hooks", "")
+                if resolved_hooks is not None and resolved_hooks != codex_hooks_convention.resolve():
+                    problems.append(
+                        f"[{plugin_dir.name}] hooks/codex-hooks.json 未被 Codex manifest 的 hooks"
+                        f" 字段引用（当前指向 {declared_hooks}）")
+
         inventory, inventory_problems = component_inventory(plugin_dir)
         problems.extend(inventory_problems)
 

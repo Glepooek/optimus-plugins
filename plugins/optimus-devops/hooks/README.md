@@ -2,6 +2,8 @@
 
 这个目录包含了用于增强 Claude Code 工作流程的各种 hooks。这些 hooks 可以在特定事件发生时自动执行，提升开发效率和用户体验。
 
+**harness 支持：** `SessionStart` 与 `Notification` 仅在 Claude Code 生效；`PreToolUse` 在 Claude Code 与 Codex 0.179.0+ 均生效（Codex 侧配置在 `hooks/codex-hooks.json`，安装后需在 `/hooks` 中信任插件 hooks，Windows 经 `hooks/run-bash-hook.ps1` 调 Git Bash）。
+
 ## 📋 目录
 
 - [SessionStart Hook - 会话启动技巧展示](#sessionstart-hook---会话启动技巧展示)
@@ -14,6 +16,8 @@
 ---
 
 ## SessionStart Hook - 会话启动技巧展示
+
+> **仅 Claude Code 生效。** 技巧内容来自 Claude Code changelog、状态写 `~/.claude`；Codex 侧不分发本 SessionStart hook。
 
 ### 功能说明
 
@@ -65,6 +69,8 @@ export CLAUDE_TIPS_COUNT=3
 
 ## Notification Hook - 智能权限通知
 
+> **仅 Claude Code 生效。** Codex 0.179.0 的 hook 事件集没有 `Notification`（只有 `PermissionRequest`），本 hook 未向 Codex 分发。
+
 ### 功能说明
 
 当 Claude Code 请求用户权限时，如果 Claude Code 窗口不在焦点，则发送 Windows 系统通知提醒用户。
@@ -107,6 +113,8 @@ export CLAUDE_NOTIFICATION="Claude 需要你的批准"
 
 ## PreToolUse Hook - 提交信息审查门禁
 
+> **Claude Code 与 Codex 0.179.0+ 均生效。** Codex 侧配置在 `hooks/codex-hooks.json`，安装后需在 `/hooks` 中信任；Windows 经 `hooks/run-bash-hook.ps1` 调 Git Bash。
+
 拦截 Bash 工具执行的 `git commit`（含 `--amend`、`git -C <dir> commit`），要求这条提交命令先经 `optimus-devops:commit-message-review` 审查，通过后才放行。
 
 ### 工作原理
@@ -119,7 +127,7 @@ export CLAUDE_NOTIFICATION="Claude 需要你的批准"
 
 ### 局限性
 
-这是**诚实门禁**，不是强制门禁：它防止"漏掉审查步骤"，不能防止刻意直接执行 `mark`；用户在终端手动提交、IDE 或 CI 提交不受约束。`git commit` 只靠命令文本匹配，`git` 别名、子 shell 包装等写法识别不到。**仅 Claude Code 生效**，Codex 无 `PreToolUse` 机制，那一侧只能靠 skill 的 `description` 软触发。判断 `git commit` 用纯 bash 正则，不起解释器（Git Bash 自带环境没有 `python3`）。
+这是**诚实门禁**，不是强制门禁：它防止"漏掉审查步骤"，不能防止刻意直接执行 `mark`；用户在终端手动提交、IDE 或 CI 提交不受约束。`git commit` 只靠命令文本匹配，`git` 别名、子 shell 包装等写法识别不到。**Claude Code 与 Codex 0.179.0+ 均生效**——Codex 侧需在 `/hooks` 信任插件 hooks，Windows 经 `hooks/run-bash-hook.ps1` 调 Git Bash；Codex 0.179.0 实测 PreToolUse 的 `tool_name` 为 `Bash`、命令文本在 `tool_input.command`，退出码 2 + stderr 会阻断工具调用并把提示回传模型。判断 `git commit` 用纯 bash 正则，不起解释器（Git Bash 自带环境没有 `python3`）。
 
 ---
 

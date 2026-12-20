@@ -224,5 +224,96 @@ class TestHookConfigChecks(unittest.TestCase):
         self.assertTrue(any("缺顶层 hooks 对象" in p for p in problems))
 
 
+def make_codex_hooks(root, plugin, events):
+    """在临时仓库里造一个插件的 hooks/codex-hooks.json。"""
+    base = root / "plugins" / plugin / "hooks"
+    base.mkdir(parents=True, exist_ok=True)
+    path = base / "codex-hooks.json"
+    path.write_text(json.dumps({"hooks": events}, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8")
+    return path
+
+
+def touch(root, plugin, rel):
+    target = root / "plugins" / plugin / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+
+
+class TestCodexHookConfigChecks(unittest.TestCase):
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        (self.root / "plugins").mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_valid_codex_hooks_passes(self):
+        touch(self.root, "p", "hooks/run-bash-hook.ps1")
+        touch(self.root, "p", "hooks/pretooluse/review-gate.sh")
+        make_codex_hooks(self.root, "p", {
+            "PreToolUse": [{"matcher": "Bash", "hooks": [{
+                "type": "command",
+                "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/review-gate.sh"',
+                "commandWindows": 'powershell -NoProfile -ExecutionPolicy Bypass -File '
+                                  '"${CLAUDE_PLUGIN_ROOT}/hooks/run-bash-hook.ps1" '
+                                  '"${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/review-gate.sh"',
+                "timeout": 10,
+            }]}]})
+        problems, scanned = check_all(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(scanned, 1)
+
+    def test_codex_unknown_event_is_reported(self):
+        make_codex_hooks(self.root, "p", {
+            "Notification": [{"matcher": "permission_prompt", "hooks": [
+                {"type": "command", "command": "echo ok"}]}],
+        })
+        problems, _ = check_all(self.root)
+        self.assertTrue(any("Notification" in p and "Codex 未知事件名" in p
+                            for p in problems), problems)
+
+    def test_codex_missing_command_is_reported(self):
+        make_codex_hooks(self.root, "p", {
+            "PreToolUse": [{"hooks": [{"type": "command"}]}],
+        })
+        problems, _ = check_all(self.root)
+        self.assertTrue(any("缺非空 command" in p for p in problems), problems)
+
+    def test_codex_missing_referenced_script_is_reported(self):
+        touch(self.root, "p", "hooks/run-bash-hook.ps1")
+        make_codex_hooks(self.root, "p", {
+            "PreToolUse": [{"hooks": [{
+                "type": "command",
+                "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/missing.sh"',
+            }]}],
+        })
+        problems, _ = check_all(self.root)
+        self.assertTrue(any("引用的路径不存在" in p for p in problems), problems)
+
+    def test_codex_commandwindows_missing_wrapper_is_reported(self):
+        touch(self.root, "p", "hooks/pretooluse/review-gate.sh")
+        make_codex_hooks(self.root, "p", {
+            "PreToolUse": [{"hooks": [{
+                "type": "command",
+                "command": 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/review-gate.sh"',
+                "commandWindows": 'powershell -File '
+                                  '"${CLAUDE_PLUGIN_ROOT}/hooks/run-bash-hook.ps1" '
+                                  '"${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/review-gate.sh"',
+            }]}],
+        })
+        problems, _ = check_all(self.root)
+        self.assertTrue(any("run-bash-hook.ps1" in p and "路径不存在" in p
+                            for p in problems), problems)
+
+    def test_codex_timeout_must_be_positive(self):
+        make_codex_hooks(self.root, "p", {
+            "PreToolUse": [{"hooks": [
+                {"type": "command", "command": "echo ok", "timeout": 0}]}],
+        })
+        problems, _ = check_all(self.root)
+        self.assertTrue(any("timeout 必须是正数" in p for p in problems), problems)
+
+
 if __name__ == "__main__":
     unittest.main()

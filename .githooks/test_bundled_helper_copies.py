@@ -14,6 +14,19 @@ class TestBundledHelperCopies(unittest.TestCase):
         self.assertEqual(a.read_bytes(), b.read_bytes(),
                          "两份 optimus_dirs.py 副本内容不一致，请同步修改")
 
+    def test_run_bash_hook_copies_identical(self):
+        root = pathlib.Path(__file__).resolve().parent.parent
+        copies = [
+            root / "plugins" / name / "hooks" / "run-bash-hook.ps1"
+            for name in ("optimus-backend", "optimus-frontend", "optimus-devops")
+        ]
+        for path in copies:
+            self.assertTrue(path.exists(), f"副本文件不存在: {path}")
+        first = copies[0].read_bytes()
+        for path in copies[1:]:
+            self.assertEqual(first, path.read_bytes(),
+                             f"{path} 与 optimus-backend 的 run-bash-hook.ps1 内容不一致，请同步修改")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,7 @@
 | `rules/03-output-contract.md § 1 超时` | `PreToolUse` 超时**不阻断**，工具调用继续——卡住的 hook 不能当闸门 |
 | `rules/04-decision-control.md § 4` | hook 不是安全边界，故本门禁定位为"诚实门禁"（见下文局限性） |
 | `rules/06-security-and-cost.md § 3` | 耗时按进程数估算（本机 Git Bash 单次 fork+exec 约 78ms），本 hook 触发频率为每次 Bash 调用 |
-| `rules/06-security-and-cost.md § 5` | Claude 侧 hook 在 Codex 不生效，仓库级门禁应落 `.githooks/` |
+| `rules/06-security-and-cost.md § 5` | 仓库级一致性门禁必须落 `.githooks/`（两 harness 通用）；Claude 规则只约束 Claude，Codex hook 边界见 `.claude/rules/hook-conventions.md` |
 
 排查「hook 没报错但没效果」查 `rules/03 § 8 静默失效清单`。
 
@@ -32,7 +32,7 @@
 ## 使用方式
 
 1. 正常修改 `.cs` 文件、`git add` 后尝试提交
-2. 若命中门禁，Claude 会看到阻塞提示，按提示调用 `csharp-code-review` 完成审查、修复问题
+2. 若命中门禁，Claude Code / Codex 会看到阻塞提示，按提示调用 `csharp-code-review` 完成审查、修复问题
 3. 审查通过后执行：
    ```bash
    bash "${CLAUDE_PLUGIN_ROOT}/hooks/pretooluse/review-gate.sh" mark
@@ -41,9 +41,9 @@
 
 ## 局限性
 
-这是**诚实门禁**，不是**强制门禁**——它防止的是"无意中漏掉审查步骤"，依赖 Claude 按提示真实调用审查 skill 后才执行 `mark`。它不能防止刻意跳过审查直接执行 `mark` 命令。若需要不可绕过的强制校验，需要走原生 Git `pre-commit` hook（本仓库当前未采用此方案，仅在 Claude Code 会话内生效）。
+这是**诚实门禁**，不是**强制门禁**——它防止的是"无意中漏掉审查步骤"，依赖模型按提示真实调用审查 skill 后才执行 `mark`。它不能防止刻意跳过审查直接执行 `mark` 命令。若需要不可绕过的强制校验，需要走原生 Git `pre-commit` hook（本仓库当前未采用此方案）。
 
-同理，本门禁只在 Claude Code 会话内通过 Bash 工具执行 `git commit` 时生效；用户在终端直接手动提交、或通过 IDE/CI 提交，不受此门禁约束。
+本门禁只在 Claude Code / Codex 会话内通过 Bash/shell 工具执行 `git commit` 时生效；用户在终端直接手动提交、或通过 IDE/CI 提交，不受此门禁约束。Codex 侧若未在 `/hooks` 中信任插件 hooks，门禁不会运行。
 
 ## 依赖
 
@@ -52,4 +52,9 @@
 
 判断当前命令是否为 `git commit` 用纯 bash 正则在 hook 输入上匹配，**不起解释器**——Git Bash 自带环境没有 `python3`，解析失败会让门禁静默放行；且这里每次 Bash 调用都要付一次进程开销。
 
-Codex CLI 无 `PreToolUse` 机制，本门禁仅对 Claude Code 生效。
+## 双 harness 分发
+
+- **Claude Code**：读取 `hooks/hooks.json`。
+- **Codex 0.179.0+**：读取 `.codex-plugin/plugin.json` 的 `hooks` 字段指向的 `hooks/codex-hooks.json`，复用同一份 `hooks/pretooluse/review-gate.sh`。Codex 0.179.0 实测 PreToolUse 的 `tool_name` 为 `Bash`、命令文本在 `tool_input.command`，与上面的 bash 正则兼容；退出码 2 + stderr 会阻断工具调用并把 stderr 作为 feedback 回传给模型。
+- **Codex 信任**：安装插件后 hooks 默认为 `untrusted`，需在 Codex 会话内执行 `/hooks` 审核并信任，门禁才会执行；非交互自动化仅在已自行审核时可用 `--dangerously-bypass-hook-trust`。
+- **Windows**：Codex hook 子进程 PATH 中没有 `bash`，因此 `codex-hooks.json` 的 `commandWindows` 经 `hooks/run-bash-hook.ps1` 定位 Git for Windows 的 `bash.exe` 后调用同一脚本；Linux/macOS 使用 `command` 直接调用 `bash`。
