@@ -41,7 +41,7 @@
 | `plugins/<plugin>/` | 对外发布的插件产物（skill / agent / hook / MCP 声明）；安装单元 |
 | `.claude/skills/` | 本仓维护自用、不发布的 skill，镜像到 `.kiro/skills/` 与 `.agents/skills/` |
 | `.claude/rules/` | 四份产物规范，Claude Code 按编辑路径自动加载；Codex 侧须主动读取 |
-| `.githooks/` | 十项仓库一致性门禁与全仓单测入口（见「本地测试」） |
+| `.githooks/` | 十一项仓库一致性门禁与全仓单测入口（见「本地测试」） |
 | `knowledge-base/` | 可被 skill 检索的规范条款（`index.jsonl`） |
 | `docs/` | 叙述性资料：specs / plans / reports / todo-list / 外部备份 |
 | `.claude-plugin/`、`.agents/plugins/` | 两个 harness 的 marketplace 清单入口 |
@@ -190,7 +190,7 @@ Minor/Major 升级前必须用 `darwin-skill` 给改动的 skill 评分：新分
 
 **新增 skill 必须带 eval case**：`plugins/<plugin>/skills/<skill>/evals/<case>/` 下需有 `prompt.md`（或 `case.yaml`），由 `new-skill-eval-case` job 强制，**存量不回溯**。**活体样本是 `plugins/optimus-frontend/skills/wpf-code-review/evals/` 的 6 个 case**（`01-listbox-virtualization` 等），照它写即可；规范条款见 `knowledge-base/skill-authoring/rules/03-skill-evaluation.md` § 1。⚠️ 门禁只查 case **存在**，不查内容有没有意义——质量属人工评审。⚠️ 那 6 条的判据是付费 `llm` grader，而 `skill-eval.yml` 缺 `ANTHROPIC_API_KEY`，因此**形态合规但在 CI 里一次都跑不了**——别把它当作「eval 已在 CI 里生效」的证据。
 
-**pre-commit 具体拦什么**（十项，与 skill 分工明确）：每插件两份 `plugin.json` 版本同值、`plugins/*/hooks/hooks.json` 与 Claude Code 契约相符、marketplace 外部引用条目锁 40 位 `sha` 且不写 `version`、台账「已接入」表与条目 sha 一致、`.kiro`/`.agents` 符号链接镜像完整且以 `120000` 模式入库、`evals/` 每个 case 目录都带 marker、**插件不引用插件目录以外的路径**（安装后解析不到，skill 静默退化）、**Codex manifest 的组件声明与真实组件一致**（含 `.githooks/codex_component_exclusions.json` 排除表：漏登记报「未声明」，登记了却已不存在报「陈旧排除项」）、**发布 skill 不写死 harness 专属路径、frontmatter 只用六个允许键、正文不绑定 `AskUserQuestion`**（详见 `.claude/rules/skill-conventions.md` 的「跨 harness 可移植性」节）。**新克隆的仓库需执行一次 `git config core.hooksPath .githooks`**（该配置是本机的，不随仓库分发）。
+**pre-commit 具体拦什么**（十一项，与 skill 分工明确）：每插件两份 `plugin.json` 版本同值、`plugins/*/hooks/hooks.json` 与 Claude Code 契约相符、marketplace 外部引用条目锁 40 位 `sha` 且不写 `version`、台账「已接入」表与条目 sha 一致、`.kiro`/`.agents` 符号链接镜像完整且以 `120000` 模式入库、`evals/` 每个 case 目录都带 marker、**插件不引用插件目录以外的路径**（安装后解析不到，skill 静默退化）、**Codex manifest 的组件声明与真实组件一致**（含 `.githooks/codex_component_exclusions.json` 排除表：漏登记报「未声明」，登记了却已不存在报「陈旧排除项」）、**发布 skill 不写死 harness 专属路径、frontmatter 只用六个允许键、正文不绑定 `AskUserQuestion`**（详见 `.claude/rules/skill-conventions.md` 的「跨 harness 可移植性」节）、**活跃文档引用的 `plugins/` 路径真实存在**（指到已删除或改名的插件/文件时不会报错，读者与 agent 会按图索骥落空）。**新克隆的仓库需执行一次 `git config core.hooksPath .githooks`**（该配置是本机的，不随仓库分发）。
 
 ---
 
@@ -198,14 +198,14 @@ Minor/Major 升级前必须用 `darwin-skill` 给改动的 skill 评分：新分
 
 发起提交前先自我校验，不要默认第一版就是对的——尤其是新增/迁移/重命名文件后的悬空引用（路径、`§ 章节号`、`index.jsonl` 条目与 `anchor`）和正文声明的计数（"共 N 条""六字段"）与实际产出是否一致，这两类错误 CI 能拦住的只是其中机械可判定的子集，遗漏的部分只能靠人工在提交前检查。改动 skill / hook / command 后用 `--plugin-dir` 加载本仓做交互验证，见 `test-locally` skill（`/test-locally` 触发）。以下清单本地复现「提交与推送」那六个必需检查中的**三个**——`gates-hooks`、`gates-tests`、`gates-data`；余下 `plugin-validate`（上游 action）、`new-skill-eval-case`（依赖 PR diff）与 `actionlint`（本机未装该二进制）**无本地等价命令，只能在 PR 上验证**，别把本节跑绿当成 CI 会绿。
 
-**十项提交门禁**（10 个逻辑检查，由 7 个脚本实现；对应 `gates-hooks`）：
+**十一项提交门禁**（11 个逻辑检查，由 8 个脚本实现；对应 `gates-hooks`）：
 
 ```bash
 python .githooks/run_repository_gates.py   # 任何 shell（含 PowerShell）均可
 sh .githooks/pre-commit                    # 与 CI 逐字相同的入口，需 Git Bash 等 sh 环境
 ```
 
-⚠️ 两条跑的是同一个 catalog（`.githooks/repository_gates.py`，跑哪些脚本只在那里登记），覆盖全部十项，**都不需要先 `git config core.hooksPath .githooks`**——那条配置只决定提交时会不会自动触发。`pre-commit` 只是定位自身后交给 runner 的薄包装；CI 的 `gates-hooks` 仍执行 `sh .githooks/pre-commit`，以便连这层包装一起验证。
+⚠️ 两条跑的是同一个 catalog（`.githooks/repository_gates.py`，跑哪些脚本只在那里登记），覆盖全部十一项，**都不需要先 `git config core.hooksPath .githooks`**——那条配置只决定提交时会不会自动触发。`pre-commit` 只是定位自身后交给 runner 的薄包装；CI 的 `gates-hooks` 仍执行 `sh .githooks/pre-commit`，以便连这层包装一起验证。
 
 **Python 单元测试**（**本机无 `pytest`，只能用 `unittest`**）：`unittest discover` 不递归跨目录，必须逐目录跑；下面这一条自动发现全部测试目录并逐个执行，与 `ci.yml` 的 `gates-tests` 是同一个入口：
 
@@ -236,6 +236,6 @@ Codex 冒烟本地可跑 `CODEX_HOME=<临时目录> python .githooks/codex_smoke
 | `.claude-plugin/marketplace.json` | 插件清单与展示元数据；顶层 `version` 仅记录集合构成，**不是插件版本来源** | 两者共用 |
 | `.agents/plugins/marketplace.json` | Codex plugin marketplace 安装入口 | Codex 专属 |
 | `.claude/rules/`（四份，按编辑路径自动加载） | 各自承载什么见「产物规范」节 | 两者共用 |
-| `.githooks/`（`pre-commit` 薄入口 + `repository_gates.py` catalog + 两个 runner + `repository_inventory.py` 测试发现器 + 七个自检脚本；`codex_smoke.py` 为 CI 专用冒烟） | 十项提交门禁与全仓单测入口，检查项与判据见 `.githooks/README.md`；需 `git config core.hooksPath .githooks` 启用自动触发 | 两者共用 |
+| `.githooks/`（`pre-commit` 薄入口 + `repository_gates.py` catalog + 两个 runner + `repository_inventory.py` 测试发现器 + 八个自检脚本；`codex_smoke.py` 为 CI 专用冒烟） | 十一项提交门禁与全仓单测入口，检查项与判据见 `.githooks/README.md`；需 `git config core.hooksPath .githooks` 启用自动触发 | 两者共用 |
 
 **已被 gitignore 的目录（有意排除，非缺失）：** `.claude/skills/darwin-skill/`（⚠️ 其中 `results.tsv` 已 `git add -f` 入库，**不受该行影响**，见「darwin-skill 评分门禁」节）、`.remember/`、`.codegraph/`、`.superpowers/`、`.playwright-cli/`、`.playwright-mcp/`
